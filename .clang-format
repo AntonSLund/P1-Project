@@ -1,7 +1,7 @@
 BasedOnStyle: WebKit
 Language: Cpp
 IndentWidth: 4
-ColumnLimit: 120
+ColumnLimit: 100
 IndentCaseLabels: true
 InsertNewlineAtEOF: true
 AllowShortFunctionsOnASingleLine: None

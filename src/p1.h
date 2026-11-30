@@ -60,4 +60,6 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
 /// @param bigrams_count Count of bigrams in `bigrams`
 void interface_run(Bigram bigrams[], int bigrams_count);
 
+void test_bigrams(void);
+
 #endif
