@@ -1,0 +1,21 @@
+BasedOnStyle: WebKit
+Language: Cpp
+IndentWidth: 4
+ColumnLimit: 120
+IndentCaseLabels: true
+InsertNewlineAtEOF: true
+AllowShortFunctionsOnASingleLine: None
+
+BinPackArguments: false
+AllowAllArgumentsOnNextLine: true
+
+BinPackParameters: false
+AllowAllParametersOfDeclarationOnNextLine: true
+
+PointerAlignment: Right
+
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: false
+
+
