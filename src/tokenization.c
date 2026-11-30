@@ -30,4 +30,3 @@ int read_words(char *words[], int words_cap, FILE *file) {
     return words_count;
 }
 
-//hej men sejere
