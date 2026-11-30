@@ -5,17 +5,31 @@ ColumnLimit: 100
 IndentCaseLabels: true
 InsertNewlineAtEOF: true
 AllowShortFunctionsOnASingleLine: None
-
-BinPackArguments: false
-AllowAllArgumentsOnNextLine: true
-
-BinPackParameters: false
-AllowAllParametersOfDeclarationOnNextLine: true
-
 PointerAlignment: Right
 
+# Brace on declaration line like
+#   int add() {
+#       ...
+#   }
 BreakBeforeBraces: Custom
 BraceWrapping:
   AfterFunction: false
 
+# Make so that functions are either
+#   int add(int a, int b);
+# or
+#   int add(
+#       int a,
+#       int b);
+#
+# but because clang-format is limited,
+# some functions will be like
+#   int add(
+#       int a, int b);
+# if all paramters fit on the second line.
+BreakAfterOpenBracketFunction: true
+PackArguments:
+  BinPack: OnePerLine
+PackParameters:
+  BinPack: OnePerLine
 
