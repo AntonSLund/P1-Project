@@ -61,8 +61,27 @@ int bigram_words_cmp(const void *va, const void *vb) {
 }
 
 void bigrams_sort(Bigram bigrams[], int bigrams_count) {
-    qsort(bigrams, sizeof(bigrams[0]), bigrams_count, bigram_words_cmp);
+    qsort(bigrams, bigrams_count, sizeof(bigrams[0]), bigram_words_cmp);
 }
 
 void test_bigrams(void) {
+    char *words[] = {
+        // clang-format off
+        "of", "this", "and", "that", "which", "means", "that",
+        "things", "of", "this", "and", "this", "of", "that",
+        // clang-format on
+    };
+    int words_count = sizeof(words) / sizeof(words[0]);
+
+    Bigram bigrams[100];
+    int bigrams_cap = sizeof(bigrams) / sizeof(bigrams[0]);
+
+    int bigrams_count = count_bigrams(bigrams, bigrams_cap, words, words_count);
+
+    assert(bigrams_count == 11);
+
+    bigrams_sort(bigrams, bigrams_count);
+
+    for (int i = 0; i < bigrams_count - 1; ++i)
+        assert(strcmp(bigrams[i].word0, bigrams[i + 1].word0) <= 0);
 }
