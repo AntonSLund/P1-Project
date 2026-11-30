@@ -46,8 +46,8 @@ static Bigram *existing_bigram(
 }
 
 int bigram_words_cmp(const void *va, const void *vb) {
-    const Bigram *a = (Bigram *)va;
-    const Bigram *b = (Bigram *)vb;
+    const Bigram *a = va;
+    const Bigram *b = vb;
 
     int word0_cmp = strcmp(a->word0, b->word0);
     if (word0_cmp != 0)
