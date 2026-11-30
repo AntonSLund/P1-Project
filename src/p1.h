@@ -34,15 +34,28 @@ typedef struct {
 /// @param words_count Count of elements of array
 int count_bigrams(Bigram bigrams[], int bigrams_cap, char *words[], int words_count);
 
+/// Sorts bigrams array. Bigrams are sorted in the order of `word0`, `word1`, then `occurences`.
 ///
+/// @param bigrams Array of bigrams
+/// @param bigrams_count Count of bigrams in `bigrams`
 void bigrams_sort(Bigram bigrams[], int bigrams_count);
 
 // Inference
 
+/// Predicts a probable succeeding word based on the counted bigrams.
+///
+/// @param bigrams Array of bigrams
+/// @param bigrams_count Count of bigrams in `bigrams`
+/// @param word0 Null-terminated string of word that the predicted word will succeed
+/// @returns The predicted word as a non-owning null-terminated string representing
 const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *word0);
 
 // Interface
 
+/// Starts user-interface loop.
+///
+/// @param bigrams Array of bigrams
+/// @param bigrams_count Count of bigrams in `bigrams`
 void interface_run(Bigram bigrams[], int bigrams_count);
 
 #endif
