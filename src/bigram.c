@@ -45,7 +45,13 @@ static Bigram *existing_bigram(
     return NULL;
 }
 
-int bigram_words_cmp(const void *va, const void *vb) {
+static int bigram_words_cmp(const void *va, const void *vb);
+
+void bigrams_sort(Bigram bigrams[], int bigrams_count) {
+    qsort(bigrams, bigrams_count, sizeof(bigrams[0]), bigram_words_cmp);
+}
+
+static int bigram_words_cmp(const void *va, const void *vb) {
     const Bigram *a = va;
     const Bigram *b = vb;
 
@@ -58,10 +64,6 @@ int bigram_words_cmp(const void *va, const void *vb) {
         return word1_cmp;
 
     return b->occurrences - a->occurrences;
-}
-
-void bigrams_sort(Bigram bigrams[], int bigrams_count) {
-    qsort(bigrams, bigrams_count, sizeof(bigrams[0]), bigram_words_cmp);
 }
 
 void test_bigrams(void) {
