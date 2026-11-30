@@ -6,6 +6,8 @@
 // Tokenization
 
 /// Reads file, separates words, adds each word to `word`.
+/// Each word is a null-terminated string allocated with `malloc()`,
+/// that should be freed with `free()`.
 ///
 /// @param words Empty array of null-terminated strings that
 /// will be filled with words
