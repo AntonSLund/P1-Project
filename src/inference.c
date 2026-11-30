@@ -18,6 +18,8 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
             end_index = i;
         }
     }
+    // TODO: Handle if no bigrams are found, i.e. start_index == bigrams_count.
+
     for (int i = start_index; i < end_index; i++) {
         occurrences += bigrams[i].occurrences;
     }
@@ -35,4 +37,3 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
     word0 = bigrams[index].word1;
     printf("%s", word0);
 }
-
