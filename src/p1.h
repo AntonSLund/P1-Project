@@ -18,17 +18,17 @@ int read_words(char *words[], int words_cap, FILE *file);
 
 // Bigrams
 
-/// Represents a unique bigram and the count of occurences in the training set.
+/// Represents a unique bigram and the count of occurrences in the training set.
 typedef struct {
     /// Non-owning null-terminated string, representing first word in bigram
     const char *word0;
     /// Non-owning null-terminated string, representing first word in bigram
     const char *word1;
-    /// The count of occurences in the training set
-    int occurences;
+    /// The count of occurrences in the training set
+    int occurrences;
 } Bigram;
 
-/// Find all unique bigrams of words and count each occurence.
+/// Find all unique bigrams of words and count each occurrences.
 ///
 /// @param bigrams Empty array that will be filled with unique bigrams.
 /// @param bigrams_cap The allocated capacity in elements of `bigrams`
@@ -36,7 +36,7 @@ typedef struct {
 /// @param words_count Count of elements of array
 int count_bigrams(Bigram bigrams[], int bigrams_cap, char *words[], int words_count);
 
-/// Sorts bigrams array. Bigrams are sorted in the order of `word0`, `word1`, then `occurences`.
+/// Sorts bigrams array. Bigrams are sorted in the order of `word0`, `word1`, then `occurrences`.
 ///
 /// @param bigrams Array of bigrams
 /// @param bigrams_count Count of bigrams in `bigrams`
