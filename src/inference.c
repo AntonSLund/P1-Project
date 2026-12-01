@@ -17,7 +17,6 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
         // No bigram found
         return NULL;
     }
-    return NULL;
 
     int end_index = begin_index;
     for (; end_index < bigrams_count; end_index++) {
