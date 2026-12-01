@@ -57,7 +57,7 @@ static int grab_word(char word[], FILE* file) {
     }
 
     // Saves characters in the "word" array, done after all the above = only letters are saved.
-    while (current_char != EOL(current_char) && !whitespace(current_char) && !EOF) {
+    while (current_char != EOF && !EOL(current_char) && !whitespace(current_char)) {
         // Uses tolower to normalize (makes sure the same word is stored as the same token, capitalization messes with it).
         word[word_length] = tolower(current_char);
         current_char = fgetc(file);
