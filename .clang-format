@@ -33,3 +33,5 @@ PackArguments:
 PackParameters:
   BinPack: OnePerLine
 
+AlwaysBreakBeforeMultilineStrings: true
+
