@@ -1,8 +1,7 @@
+#include "p1.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include "p1.h"
 
 static Bigram *existing_bigram(
     Bigram bigrams[], int bigrams_count, const char *word0, const char *word1);
