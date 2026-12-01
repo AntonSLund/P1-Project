@@ -32,11 +32,9 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         //and put them into words array
 
         printf("how many words do you wish to be generated? (write a positive integer)\n");
-
         scanf(" %d", &gCount);
 
-
-        //kør bigrams_predict()
+        // = bigrams_predict(bigrams, bigrams_count, usrInput[amountOfWords - 1]);
 
         //print usrInput + output fra bigrams_predict
 
