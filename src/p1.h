@@ -49,7 +49,8 @@ void bigrams_sort(Bigram bigrams[], int bigrams_count);
 /// @param bigrams Array of bigrams
 /// @param bigrams_count Count of bigrams in `bigrams`
 /// @param word0 Null-terminated string of word that the predicted word will succeed
-/// @returns The predicted word as a non-owning null-terminated string representing
+/// @returns The predicted word as a non-owning null-terminated
+/// string, or NULL if none is found
 const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *word0);
 
 // Interface
