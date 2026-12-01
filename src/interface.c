@@ -1,7 +1,110 @@
 #include "p1.h"
 #include <assert.h>
 #include <stdbool.h>
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define totalAmount 100
+
+//int scan_data(/*char** words,*/ int* gCount, char usrInput[]);
+static int read_word(char word[], int word_size);
+int put_word_in_array(char *words[], int* amountOfWords);
 
 void interface_run(Bigram bigrams[], int bigrams_count) {
-    assert(false);
+    int gCount = 0;
+    char** usrInput = malloc(sizeof(char*) * totalAmount);
+    char yn = ' ';
+    bool reGen = false;
+    int amountOfWords = 0;
+
+
+    while (true){
+        printf("Please enter input words (max 100 characters!)\nWhen finished, press enter.\n");
+        put_word_in_array(usrInput, &amountOfWords);
+
+        if (strcmp(usrInput[amountOfWords - 1], "q") == 0) {
+            break;
+        }
+
+        //call function that splits usrInput, into strings for each word,
+        //and put them into words array
+
+        printf("how many words do you wish to be generated? (write a positive integer)\n");
+
+        scanf(" %d", &gCount);
+
+
+        //kør bigrams_predict()
+
+        //print usrInput + output fra bigrams_predict
+
+        //checks whether user wishes to regenerate text
+        do {
+            printf("Do you wish to regenerate text (y/n)?\n");
+            scanf(" %c", &yn);
+        } while ((yn != 'y') && (yn != 'n'));
+        if (yn == 'n') {
+            //add generated word strings to words array at the end of it,
+            //first check if there is space for it otherwise reallocate room for it.
+        }
+        yn = '_'; //"resets" yn
+    }
+
+    printf("Your final text is: \n");
+    // prints final text
+    for (int i=0; i < amountOfWords; i++) {
+        printf(" %s ", usrInput[i]);
+        free(usrInput[i]);
+        if ((i % 6) > 1 ) {
+            printf("  \n");
+        }
+    }
+
+}
+
+static int read_word(char word[], int word_size) {
+    int ch = fgetc(stdin);
+
+    while (ch != EOF && isspace(ch)) {
+        ch = fgetc(stdin);
+    }
+    int len = 0;
+    while (ch != EOF && !isspace(ch)) {
+
+        if (len >= word_size) {
+            return -1;
+        }
+        word[len] = (char)ch;
+        len += 1;
+
+        ch = fgetc(stdin);
+    }
+
+    word[len] = '\0';
+
+    return ch;
+}
+
+int put_word_in_array(char *words[], int* amountOfWords){
+    int wordArreySize = totalAmount;
+    char charac = ' ';
+
+    while (charac != '\n'){
+
+        char* word = malloc(sizeof(char)*wordArreySize);
+
+        if (word == NULL) {
+            printf("out of memory!");
+            exit(EXIT_FAILURE);
+        }
+
+        charac = read_word(word, wordArreySize);
+        words[*amountOfWords] = word;
+        (*amountOfWords)++;
+    }
+
+
+    return *amountOfWords;
 }
