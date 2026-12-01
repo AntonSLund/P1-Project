@@ -78,6 +78,8 @@ static Args parse_args(int argc, char *argv[]) {
             exit(EXIT_SUCCESS);
         } else if (strcmp(argv[i], "--test") == 0) {
             args.run_tests_and_exit = true;
+            // Anormal execution; skip checks.
+            return args;
         } else {
             if (args.train_data_filename) {
                 printf("Error: Argument for training data already specified\n");
