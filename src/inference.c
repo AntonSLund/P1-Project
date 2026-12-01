@@ -1,3 +1,4 @@
+#include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -5,29 +6,31 @@
 
 const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *word0) {
 
-    int start_index = 0;
-    for (int i = 0; i < bigrams_count; i++) {
-        if (strcmp(word0, bigrams[i].word0) == 0) {
-            start_index = i;
+    int begin_index = 0;
+    for (; begin_index < bigrams_count; begin_index++) {
+        if (strcmp(word0, bigrams[begin_index].word0) == 0) {
+            break;
         }
     }
 
-    if (start_index == bigrams_count) return NULL;
+    if (begin_index == bigrams_count) {
+        return NULL;
+    }
 
-    int end_index = 0;
-    for (int i = start_index; i < bigrams_count; i++) {
-        if (strcmp(word0, bigrams[i].word0) != 0) {
-            end_index = i;
+    int end_index = begin_index;
+    for (; end_index < bigrams_count; end_index++) {
+        if (strcmp(word0, bigrams[end_index].word0) != 0) {
+            break;
         }
     }
 
     int occurrences = 0;
-    for (int i = start_index; i < end_index; i++) {
+    for (int i = begin_index; i < end_index; i++) {
         occurrences += bigrams[i].occurrences;
     }
 
     int omega = rand() % occurrences;
-    int index = start_index;
+    int index = begin_index;
 
     for (; index < end_index; index++) {
         if (omega <= bigrams[index].occurrences) {
@@ -36,5 +39,23 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
         omega -= bigrams[index].occurrences;
     }
 
-     return bigrams[index].word1;
+    return bigrams[index].word1;
+}
+
+void test_inference(void) {
+
+    Bigram bigrams[] = {
+        { "of", "this", 2 },
+        { "of", "that", 3 },
+        { "this", "of", 2 },
+    };
+    int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
+
+    const char *word = bigrams_predict(bigrams, bigrams_count, "of");
+
+    assert(word && (strcmp(word, "this") == 0 || strcmp(word, "that") == 0));
+
+    word = bigrams_predict(bigrams, bigrams_count, "whenceforth");
+
+    assert(!word);
 }
