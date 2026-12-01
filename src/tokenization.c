@@ -8,13 +8,12 @@ static int grab_word(char word[], FILE* file);
 static bool whitespace(char char_check);
 static bool EOL(char char_check);
 
-// Reads words from the data set, puts them in the array "words", returns the count/amount of words.
-int read_words(char *words[], int word_cap, FILE *file) {
+int read_words(char *words[], int words_cap, FILE *file) {
 
     int word_count = 0;
 
     // Runs through the words until there are none left or it hits the cap.
-    for (int i = 0; i < word_cap; i++) {
+    for (int i = 0; i < words_cap; i++) {
         // Allocates memory for an array for a word.
         char *word = malloc(sizeof(char)*100);
         // Saves length of the current word.
