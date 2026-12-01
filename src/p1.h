@@ -46,7 +46,7 @@ void bigrams_sort(Bigram bigrams[], int bigrams_count);
 
 /// Predicts a probable succeeding word based on the counted bigrams.
 ///
-/// @param bigrams Array of bigrams
+/// @param bigrams Array of bigrams, sorted with `bigrams_sort()`
 /// @param bigrams_count Count of bigrams in `bigrams`
 /// @param word0 Null-terminated string of word that the predicted word will succeed
 /// @returns The predicted word as a non-owning null-terminated
