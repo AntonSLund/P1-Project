@@ -10,7 +10,7 @@
 
 //int scan_data(/*char** words,*/ int* gCount, char usrInput[]);
 static int read_word(char word[], int word_size);
-int put_word_in_array(char *words[], int* amountOfWords);
+static int put_word_in_array(char *words[], int* amountOfWords);
 
 void interface_run(Bigram bigrams[], int bigrams_count) {
     int gCount = 0;
@@ -87,7 +87,7 @@ static int read_word(char word[], int word_size) {
     return ch;
 }
 
-int put_word_in_array(char *words[], int* amountOfWords){
+static int put_word_in_array(char *words[], int* amountOfWords){
     int wordArreySize = totalAmount;
     char charac = ' ';
 
