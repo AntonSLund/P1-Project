@@ -22,14 +22,11 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
 
     while (true){
         printf("Please enter input words (max 100 characters!)\nWhen finished, press enter.\n");
-        put_word_in_array(usrInput, &amountOfWords);
+        put_word_in_array(usrInput, &amountOfWords); //splits usrInput, into strings for each word and put them into array
 
         if (strcmp(usrInput[amountOfWords - 1], "q") == 0) {
             break;
         }
-
-        //call function that splits usrInput, into strings for each word,
-        //and put them into words array
 
         printf("how many words do you wish to be generated? (write a positive integer)\n");
         scanf(" %d", &gCount);
