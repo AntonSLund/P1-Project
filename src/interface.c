@@ -11,7 +11,7 @@
 //int scan_data(/*char** words,*/ int* gCount, char usrInput[]);
 static int read_word(char word[], int word_size);
 static int put_word_in_array(char *words[], int* amountOfWords);
-static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount);
+static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount, int amountOfWords);
 
 void interface_run(Bigram bigrams[], int bigrams_count) {
     int gCount = 0;
@@ -38,7 +38,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             if (gCount > 0) break;
         }
 
-        text_gen(bigrams, bigrams_count, usrInput, gCount); //generates text using bigram
+        text_gen(bigrams, bigrams_count, usrInput, gCount, amountOfWords); //generates text using bigram
         // = bigrams_predict(bigrams, bigrams_count, usrInput[amountOfWords - 1]);
 
         //print usrInput + output fra bigrams_predict
@@ -116,6 +116,16 @@ static int put_word_in_array(char *words[], int* amountOfWords){
     return *amountOfWords;
 }
 
-static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount) {
+static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount, int amountOfWords) {
+    const char* new_words[100];
+    new_words[0] = bigrams_predict(bigrams, bigrams_count, word[amountOfWords-1]);
+    for (int i = 0; i < amountOfWords; i++) {
+        printf("%s ", word[i]);
+    }
+    for (int i = 0; i < gCount; i++) {
+        printf("%s ", new_words[i]);
+        new_words[i+1] = bigrams_predict(bigrams, bigrams_count, new_words[i]);
+    }
+    printf("\n");
     return 0;
 }
