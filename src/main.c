@@ -127,7 +127,7 @@ static int read_words_from_file(
     while (true) {
         // Tell `read_words()` to use only the last newly allocated part of `words`,
         // by using pointer addition with `words_count`.
-        int read_count = read_words(words + words_count, words_cap - words_count, file);
+        int read_count = read_words(words + words_count, words_cap - words_count, file, true);
         // Zero means we're done reading.
         if (read_count == 0)
             break;

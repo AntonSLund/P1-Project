@@ -11,7 +11,7 @@
 //int scan_data(/*char** words,*/ int* gCount, char usrInput[]);
 static int read_word(char word[], int word_size);
 static int put_word_in_array(char *words[], int* amountOfWords);
-//static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount);
+static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount);
 
 void interface_run(Bigram bigrams[], int bigrams_count) {
     int gCount = 0;
@@ -32,7 +32,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         printf("how many words do you wish to be generated? (write a positive integer)\n");
         scanf(" %d", &gCount); //fix only recieve positive ints
 
-        //text_gen(bigrams, bigrams_count, usrInput, gCount); //generates text using bigram
+        text_gen(bigrams, bigrams_count, usrInput, gCount); //generates text using bigram
         // = bigrams_predict(bigrams, bigrams_count, usrInput[amountOfWords - 1]);
 
         //print usrInput + output fra bigrams_predict
@@ -111,5 +111,5 @@ static int put_word_in_array(char *words[], int* amountOfWords){
 }
 
 static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount) {
-
+    return 0;
 }
