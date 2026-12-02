@@ -6,19 +6,20 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define totalAmount 100
+
 
 //int scan_data(/*char** words,*/ int* gCount, char usrInput[]);
 static int read_word(char word[], int word_size);
 static int put_word_in_array(char *words[], int* amountOfWords);
-static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount, int amountOfWords);
+static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount, int amountOfWords, const char* new_words[]);
 
 void interface_run(Bigram bigrams[], int bigrams_count) {
     int gCount = 0;
-    char** usrInput = malloc(sizeof(char*) * totalAmount);
+    char** usrInput = malloc(sizeof(char*) * 10000);
     char yn = ' ';
     bool reGen = false;
     int amountOfWords = 0;
+    char* new_words[100];
 
 
     while (true){
@@ -38,7 +39,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             if (gCount > 0) break;
         }
 
-        text_gen(bigrams, bigrams_count, usrInput, gCount, amountOfWords); //generates text using bigram
+        text_gen(bigrams, bigrams_count, usrInput, gCount, amountOfWords, (const char **)new_words); //generates text using bigram
         // = bigrams_predict(bigrams, bigrams_count, usrInput[amountOfWords - 1]);
 
         //print usrInput + output fra bigrams_predict
@@ -49,6 +50,14 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             scanf(" %c", &yn);
         } while ((yn != 'y') && (yn != 'n'));
         if (yn == 'n') {
+            for (int i = 0; i <= gCount; i++) {
+                usrInput[amountOfWords + i] = new_words[i];
+            }
+            amountOfWords += gCount;
+            for (int i = 0; i < amountOfWords; i++) {
+                printf("%s ", usrInput[i]);
+            }
+            printf("\n");
             //add generated word strings to words array at the end of it,
             //first check if there is space for it otherwise reallocate room for it.
         }
@@ -96,7 +105,7 @@ static int read_word(char word[], int word_size) {
 }
 
 static int put_word_in_array(char *words[], int* amountOfWords){
-    int wordArreySize = totalAmount;
+    int wordArreySize = 100;
     char charac = ' ';
 
     while (charac != '\n'){
@@ -116,8 +125,7 @@ static int put_word_in_array(char *words[], int* amountOfWords){
     return *amountOfWords;
 }
 
-static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount, int amountOfWords) {
-    const char* new_words[100];
+static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount, int amountOfWords, const char* new_words[]) {
     new_words[0] = bigrams_predict(bigrams, bigrams_count, word[amountOfWords-1]);
     for (int i = 0; i < amountOfWords; i++) {
         printf("%s ", word[i]);
