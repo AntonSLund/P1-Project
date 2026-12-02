@@ -10,6 +10,8 @@ typedef struct {
     const char *train_data_filename;
     /// Optional, `true` if `--test` is present
     bool run_tests_and_exit;
+    /// Optional, `true` if `--train-only` is present
+    bool train_only_then_exit;
 } Args;
 
 static Args parse_args(int argc, char *argv[]);
@@ -56,8 +58,12 @@ int main(int argc, char *argv[]) {
 
     bigrams_sort(bigrams, bigrams_count);
 
+    if (args.train_only_then_exit)
+        goto leave_with_cleanup;
+
     interface_run(bigrams, bigrams_count);
 
+leave_with_cleanup:
     free(bigrams);
     for (int i = 0; i < words_count; ++i)
         free(words[i]);
@@ -68,7 +74,8 @@ static char *help_msg
     = "Usage: ./p1 <training data file> [options]\n"
       "Options:\n"
       "    --help          Print help message and exit\n"
-      "    --test          Execute unit tests and exit\n";
+      "    --test          Execute unit tests and exit\n"
+      "    --train-only    Read words, count bigrams, then exit\n";
 
 static Args parse_args(int argc, char *argv[]) {
     Args args = { 0 };
@@ -81,6 +88,8 @@ static Args parse_args(int argc, char *argv[]) {
             args.run_tests_and_exit = true;
             // Anormal execution; skip checks.
             return args;
+        } else if (strcmp(argv[i], "--train-only") == 0) {
+            args.train_only_then_exit = true;
         } else {
             if (args.train_data_filename) {
                 printf("Error: Argument for training data already specified\n");
