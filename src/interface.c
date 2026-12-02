@@ -32,6 +32,12 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         printf("how many words do you wish to be generated? (write a positive integer)\n");
         scanf(" %d", &gCount); //fix only recieve positive ints
 
+        while (gCount >= 0) {
+            printf("You cannot generate negative amount of words write new integer\n");
+            scanf(" %d", &gCount);
+            if (gCount < 0) break;
+        }
+
         text_gen(bigrams, bigrams_count, usrInput, gCount); //generates text using bigram
         // = bigrams_predict(bigrams, bigrams_count, usrInput[amountOfWords - 1]);
 
