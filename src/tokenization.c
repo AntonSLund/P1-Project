@@ -10,7 +10,7 @@
 static int read_words(char *words[], int words_cap, FILE *file, bool catch_newline);
 static int grab_word(char word[], int* current_char, FILE* file, bool catch_newline);
 static bool whitespace(char char_check);
-static bool EOL(char char_check);
+static bool sentence_ender(char char_check);
 
 int read_words_from_file(char ***out_words, int *out_words_count, FILE *file, bool catch_newline) {
     int words_cap = 1000;
@@ -60,7 +60,6 @@ static int read_words(char *words[], int words_cap, FILE *file, bool catch_newli
         // Saves the word in our "words" array and increases by 1 to get ready for next word.
         words[word_count] = word;
         word_count += 1;
-
     }
 
     // Returns the count/amount of words in our "words" array.
@@ -83,9 +82,9 @@ static int grab_word(char word[], int* current_char, FILE* file, bool catch_newl
         *current_char = fgetc(file);
     }
 
-    // Uses EOL to check if line/sentence is ended, while loop runs if multiple dots in a row, adds null-termination (\O) at end of word array and returns length.
-    if (EOL(*current_char)) {
-        while (EOL(*current_char)) {
+    // Uses sentence_ender to check if line/sentence is ended, while loop runs if multiple dots in a row, adds null-termination (\O) at end of word array and returns length.
+    if (sentence_ender(*current_char)) {
+        while (sentence_ender(*current_char)) {
             word[word_length] = *current_char;
             *current_char = fgetc(file);
             word_length++;
@@ -95,7 +94,7 @@ static int grab_word(char word[], int* current_char, FILE* file, bool catch_newl
     }
 
     // Saves characters in the "word" array, done after all the above = only letters are saved.
-    while (*current_char != EOF && !EOL(*current_char) && !whitespace(*current_char)) {
+    while (*current_char != EOF && !sentence_ender(*current_char) && !whitespace(*current_char)) {
         // Uses tolower to normalize (makes sure the same word is stored as the same token, capitalization messes with it).
         word[word_length] = tolower(*current_char);
         *current_char = fgetc(file);
@@ -107,7 +106,7 @@ static int grab_word(char word[], int* current_char, FILE* file, bool catch_newl
     return word_length;
 }
 
-// Function checks if char is whitespace/needs to be skipped.
+// Checks if char is whitespace/needs to be skipped.
 static bool whitespace(char char_check) {
 
     return isspace(char_check)
@@ -119,8 +118,8 @@ static bool whitespace(char char_check) {
         || char_check == '"';
 }
 
-// Function to check if line/sentence has ended with a dot.
-static bool EOL(char char_check) {
+// Checks if line/sentence has ended with a dot.
+static bool sentence_ender(char char_check) {
 
     return (char_check == '.');
 }
