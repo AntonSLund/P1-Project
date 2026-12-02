@@ -1,6 +1,7 @@
 #ifndef P1_H
 #define P1_H
 
+#include <stdbool.h>
 #include <stdio.h>
 
 // Tokenization
@@ -14,7 +15,7 @@
 /// @param words_cap The allocated capacity in elements of `words`
 /// @param file File opened with `fopen` that will be read
 /// @returns The count of words inserted into `words`
-int read_words(char *words[], int words_cap, FILE *file);
+int read_words(char *words[], int words_cap, FILE *file, bool catch_newline);
 
 // Bigrams
 

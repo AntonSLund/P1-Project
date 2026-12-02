@@ -11,7 +11,7 @@ static int grab_word(char word[], FILE* file);
 static bool whitespace(char char_check);
 static bool EOL(char char_check);
 
-int read_words(char *words[], int words_cap, FILE *file) {
+int read_words(char *words[], int words_cap, FILE *file, bool catch_newline) {
 
     int word_count = 0;
 
@@ -79,8 +79,9 @@ static bool whitespace(char char_check) {
         || char_check == '('
         || char_check == ')'
         || char_check == '['
-        || char_check == ']';
-        // , og " 
+        || char_check == ']'
+        || char_check == ','
+        || char_check == '"';
 }
 
 // Function to check if line/sentence has ended with a dot.
