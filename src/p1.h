@@ -6,17 +6,17 @@
 
 // Tokenization
 
-/// Reads file, separates words, adds each word to `word`.
-/// Each word is a null-terminated string allocated with `malloc()`,
-/// that should be freed with `free()`.
+/// Read file into array of words.
 ///
-/// @param words Empty array of null-terminated strings that
-/// will be filled with words
-/// @param words_cap The allocated capacity in elements of `words`
-/// @param file File opened with `fopen` that will be read
-/// @param catch_newline boolean value determines if \n ends loop
-/// @returns The count of words inserted into `words`
-int read_words(char *words[], int words_cap, FILE *file, bool catch_newline);
+/// @param train_data_filename File path of training data text file
+/// @param[out] out_words Array of words as null-terminated strings
+/// @param[out] out_words_count Count of words in `*out_words`
+/// @returns EXIT_SUCCESS, or EXIT_FAILURE on error
+///
+/// Each strings in the `*out_words` array is allocated with `malloc()` and should be free'd with
+/// `free()`. The `*out_word` array itself is also allocated with `malloc()`, and should likewise
+/// also be free'd with `free()`.
+int read_words_from_file(char ***out_words, int *out_words_count, FILE *file, bool catch_newline);
 
 // Bigrams
 

@@ -7,22 +7,51 @@
 #include <string.h>
 
 // Prototypes.
-static int grab_word(char word[], FILE* file);
+static int read_words(char *words[], int words_cap, FILE *file, bool catch_newline);
+static int grab_word(char word[], int* current_char, FILE* file, bool catch_newline);
 static bool whitespace(char char_check);
 static bool EOL(char char_check);
 
-int read_words(char *words[], int words_cap, FILE *file, bool catch_newline) {
+int read_words_from_file(char ***out_words, int *out_words_count, FILE *file, bool catch_newline) {
+    int words_cap = 1000;
+    char **words = malloc(sizeof(char *) * words_cap);
+    int words_count = 0;
 
+    // Read continously until completion while expanding `words`.
+    while (true) {
+        // Tell `read_words()` to use only the last newly allocated part of `words`,
+        // by using pointer addition with `words_count`.
+        int read_count = read_words(words + words_count, words_cap - words_count, file, catch_newline);
+        // Zero means we're done reading.
+        if (read_count == 0)
+            break;
+        words_count += read_count;
+        // Reading less than word capacity means we're done.
+        if (words_count < words_cap)
+            break;
+
+        words_cap += 1000;
+        words = realloc(words, sizeof(char *) * words_cap);
+    }
+
+    *out_words = words;
+    *out_words_count = words_count;
+
+    return words_count;
+}
+
+static int read_words(char *words[], int words_cap, FILE *file, bool catch_newline) {
     int word_count = 0;
+    int current_char = fgetc(file);
 
     // Runs through the words until there are none left or it hits the cap.
     for (int i = 0; i < words_cap; i++) {
         // Allocates memory for an array for a word.
         char *word = malloc(sizeof(char)*100);
         // Saves length of the current word.
-        int word_length = grab_word(word, file);
+        int word_length = grab_word(word, &current_char, file, catch_newline);
         // Frees memory allocated above if no word is found/length = 0, breaks out of for loop.
-        if (word_length == 0) {
+        if (word_length == 0 || word_length == 1 && word[0] == '\n') {
             free(word);
             break;
         }
@@ -31,6 +60,7 @@ int read_words(char *words[], int words_cap, FILE *file, bool catch_newline) {
         // Saves the word in our "words" array and increases by 1 to get ready for next word.
         words[word_count] = word;
         word_count += 1;
+
     }
 
     // Returns the count/amount of words in our "words" array.
@@ -38,21 +68,26 @@ int read_words(char *words[], int words_cap, FILE *file, bool catch_newline) {
 }
 
 // Grabs words from file, saves it and returns the length.
-static int grab_word(char word[], FILE* file) {
-
-    int current_char = fgetc(file);
+static int grab_word(char word[], int* current_char, FILE* file, bool catch_newline) {
     int word_length = 0;
 
+    //if input is from main, bool is false, if from interface bool true and ends
+    if (*current_char == '\n' && catch_newline == true) {
+        word[word_length] = *current_char;
+        word_length++;
+        return word_length;
+    }
+
     // Skips character if whitespace is true.
-    while (whitespace(current_char)) {
-        current_char = fgetc(file);
+    while (whitespace(*current_char)) {
+        *current_char = fgetc(file);
     }
 
     // Uses EOL to check if line/sentence is ended, while loop runs if multiple dots in a row, adds null-termination (\O) at end of word array and returns length.
-    if (EOL(current_char)) {
-        while (EOL(current_char)) {
-            word[word_length] = current_char;
-            current_char = fgetc(file);
+    if (EOL(*current_char)) {
+        while (EOL(*current_char)) {
+            word[word_length] = *current_char;
+            *current_char = fgetc(file);
             word_length++;
         }
         word[word_length] = '\0';
@@ -60,10 +95,10 @@ static int grab_word(char word[], FILE* file) {
     }
 
     // Saves characters in the "word" array, done after all the above = only letters are saved.
-    while (current_char != EOF && !EOL(current_char) && !whitespace(current_char)) {
+    while (*current_char != EOF && !EOL(*current_char) && !whitespace(*current_char)) {
         // Uses tolower to normalize (makes sure the same word is stored as the same token, capitalization messes with it).
-        word[word_length] = tolower(current_char);
-        current_char = fgetc(file);
+        word[word_length] = tolower(*current_char);
+        *current_char = fgetc(file);
         word_length++;
     }
 
@@ -100,14 +135,14 @@ void test_tokenization(void)
     const char* valid_words[] = {
         "hello",
         "world",
-        // ".", Not implemented yet
+        ".",
         "this",
         "is",
         "one",
         "or",
         "more",
         "test",
-        // ".", Not implemented yet
+        ".",
     };
     int valid_words_count = sizeof(valid_words) / sizeof(valid_words[0]);
 
@@ -116,8 +151,9 @@ void test_tokenization(void)
     fputs(text, file);
     rewind(file);
 
-    char* words[100];
-    int words_count = read_words(words, 100, file, true);
+    char** words;
+    int words_count;
+    read_words_from_file(&words, &words_count, file, false);
 
     fclose(file);
 
@@ -127,4 +163,5 @@ void test_tokenization(void)
 
     for (int i = 0; i < words_count; ++i)
         free(words[i]);
+    free(words);
 }

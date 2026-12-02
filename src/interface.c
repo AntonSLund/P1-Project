@@ -23,15 +23,16 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
 
     while (true){
         printf("Please enter input words (max 100 characters!)\nWhen finished, press enter.\n");
-        put_word_in_array(usrInput, &amountOfWords); //splits usrInput, into strings for each word and put them into array
+        //put_word_in_array(usrInput, &amountOfWords); //splits usrInput, into strings for each word and put them into array
+        //amountOfWords = read_words(usrInput, , stdin, true); WRONG
+        read_words_from_file(&usrInput, &amountOfWords, stdin, true);
 
         if (strcmp(usrInput[amountOfWords - 1], "q") == 0) {
             break;
         }
 
         printf("how many words do you wish to be generated? (write a positive integer)\n");
-        scanf(" %d", &gCount); //fix only recieve positive ints
-
+        scanf(" %d", &gCount);
         while (gCount <= 0) {
             printf("You cannot generate negative amount of words write new integer\n");
             scanf(" %d", &gCount);
@@ -46,11 +47,12 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         //checks whether user wishes to regenerate text
         do {
             printf("Do you wish to regenerate text (y/n)?\n"); //fix only recieve 1 char
-            scanf(" %c", &yn);
+            scanf(" %c", &yn); //use fgets(stdin) instead
         } while ((yn != 'y') && (yn != 'n'));
         if (yn == 'n') {
             //add generated word strings to words array at the end of it,
             //first check if there is space for it otherwise reallocate room for it.
+            //jump to generating more words or write additional text and then generate text.
         }
         yn = '_'; //"resets" yn
     }
@@ -64,6 +66,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             printf("  \n");
         }
     }
+    free(usrInput);
 
 }
 
@@ -89,8 +92,6 @@ static int read_word(char word[], int word_size) {
     }
 
     word[len] = '\0';
-
-
 
     return ch;
 }

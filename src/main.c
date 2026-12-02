@@ -16,19 +16,6 @@ typedef struct {
 
 static Args parse_args(int argc, char *argv[]);
 
-/// Read file into array of words.
-///
-/// @param train_data_filename File path of training data text file
-/// @param[out] out_words Array of words as null-terminated strings
-/// @param[out] out_words_count Count of words in `*out_words`
-/// @returns EXIT_SUCCESS, or EXIT_FAILURE on error
-///
-/// Each strings in the `*out_words` array is allocated with `malloc()` and should be free'd with
-/// `free()`. The `*out_word` array itself is also allocated with `malloc()`, and should likewise
-/// also be free'd with `free()`.
-static int read_words_from_file(
-    const char *train_data_filename, char ***out_words, int *out_words_count);
-
 int main(int argc, char *argv[]) {
     printf("Writing Assistant (%s)\n", GIT_HASH);
 
@@ -45,9 +32,16 @@ int main(int argc, char *argv[]) {
 
     char **words;
     int words_count;
-    if (read_words_from_file(args.train_data_filename, &words, &words_count) != EXIT_SUCCESS) {
+    FILE *file = fopen(args.train_data_filename, "rb");
+
+    if (!file) {
+        printf("Error: Could not open file \"%s\": %s\n", args.train_data_filename, strerror(errno));
         return EXIT_FAILURE;
     }
+    read_words_from_file(&words, &words_count, file, false);
+    printf("Read %d words\n", words_count);
+
+    fclose(file);
 
     // The theoretical limit is `words_cap - 1` bigrams.
     //`words_cap` is beyond good enough.
@@ -106,45 +100,4 @@ static Args parse_args(int argc, char *argv[]) {
     }
 
     return args;
-}
-
-static int read_words_from_file(
-    const char *train_data_filename, char ***out_words, int *out_words_count) {
-    // Open file in reading mode (r), and in byte mode (b).
-    // Byte mode makes reading more reliable on Windows, no effect on Linux.
-    FILE *file = fopen(train_data_filename, "rb");
-
-    if (!file) {
-        printf("Error: Could not open file \"%s\": %s\n", train_data_filename, strerror(errno));
-        return EXIT_FAILURE;
-    }
-
-    int words_cap = 1000;
-    char **words = malloc(sizeof(char *) * words_cap);
-    int words_count = 0;
-
-    // Read continously until completion while expanding `words`.
-    while (true) {
-        // Tell `read_words()` to use only the last newly allocated part of `words`,
-        // by using pointer addition with `words_count`.
-        int read_count = read_words(words + words_count, words_cap - words_count, file, true);
-        // Zero means we're done reading.
-        if (read_count == 0)
-            break;
-        words_count += read_count;
-        // Reading less than word capacity means we're done.
-        if (words_count < words_cap)
-            break;
-
-        words_cap += 1000;
-        words = realloc(words, sizeof(char *) * words_cap);
-    }
-    printf("Read %d words\n", words_count);
-
-    fclose(file);
-
-    *out_words = words;
-    *out_words_count = words_count;
-
-    return EXIT_SUCCESS;
 }
