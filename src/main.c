@@ -34,6 +34,7 @@ int main(int argc, char *argv[]) {
 
     if (args.run_tests_and_exit) {
         printf("Running tests...\n");
+        test_tokenization();
         test_bigrams();
         test_inference();
         printf("All tests passed!\n");

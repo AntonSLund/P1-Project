@@ -1,7 +1,10 @@
 #include "p1.h"
+#include <assert.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
 #include <stdbool.h>
+#include <string.h>
 
 // Prototypes.
 static int grab_word(char word[], FILE* file);
@@ -86,3 +89,41 @@ static bool EOL(char char_check) {
     return (char_check == '.');
 }
 
+
+void test_tokenization(void)
+{
+    const char *text
+        = "Hello world. This is\n"
+          "(one or more) test.\n";
+
+    const char* valid_words[] = {
+        "hello",
+        "world",
+        // ".", Not implemented yet
+        "this",
+        "is",
+        "one",
+        "or",
+        "more",
+        "test",
+        // ".", Not implemented yet
+    };
+    int valid_words_count = sizeof(valid_words) / sizeof(valid_words[0]);
+
+    FILE* file = tmpfile();
+
+    fputs(text, file);
+    rewind(file);
+
+    char* words[100];
+    int words_count = read_words(words, 100, file);
+
+    fclose(file);
+
+    assert(words_count == valid_words_count);
+    for (int i = 0; i < valid_words_count; ++i)
+        assert(strcmp(words[i], valid_words[i]) == 0);
+
+    for (int i = 0; i < words_count; ++i)
+        free(words[i]);
+}
