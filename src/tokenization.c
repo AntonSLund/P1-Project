@@ -117,7 +117,7 @@ void test_tokenization(void)
     rewind(file);
 
     char* words[100];
-    int words_count = read_words(words, 100, file);
+    int words_count = read_words(words, 100, file, true);
 
     fclose(file);
 

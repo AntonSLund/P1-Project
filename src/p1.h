@@ -14,6 +14,7 @@
 /// will be filled with words
 /// @param words_cap The allocated capacity in elements of `words`
 /// @param file File opened with `fopen` that will be read
+/// @param catch_newline boolean value determines if \n ends loop
 /// @returns The count of words inserted into `words`
 int read_words(char *words[], int words_cap, FILE *file, bool catch_newline);
 
