@@ -51,7 +51,7 @@ int main(int argc, char *argv[]) {
     int bigrams_cap = words_count;
     Bigram *bigrams = malloc(sizeof(Bigram) * bigrams_cap);
     int bigrams_count = count_bigrams(bigrams, bigrams_cap, words, words_count);
-    printf("Counted %d unique bigrams\n", words_count);
+    printf("Counted %d unique bigrams\n", bigrams_count);
 
     bigrams_sort(bigrams, bigrams_count);
 
