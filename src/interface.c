@@ -68,7 +68,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
                 for (int i = 0; i < amount_of_words; i++) {
                     printf("%s ", user_input_array[i]);
                 }
-                printf("\n");
+                printf("\nNew");
                 //jump to generating more words or write additional text and then generate text.
             }
             y_or_n = '_'; //"resets" y_or_n
@@ -99,7 +99,7 @@ static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int 
         new_words[new_word_count + 1] = bigrams_predict(bigrams, bigrams_count, new_words[new_word_count]);
         if (new_words[new_word_count + 1][0] == '.') {
             new_word_count += 1;
-            printf("%s", new_words[new_word_count + 1]);
+            printf("%s", new_words[new_word_count]);
             break;
         }
         new_word_count += 1;
