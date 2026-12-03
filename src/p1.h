@@ -16,19 +16,29 @@
 ///
 /// @param[out] out_words Empty array to be filled with words as null-terminated strings
 /// @param[out] out_words_count Count of words inserted into `*out_words`
+/// @param file File opened with `fopen()` to read
 void read_file_as_words(char ***out_words, int *out_words_count, FILE *file);
 
 /// Read file into array of words, stopping at EOF or newline.
 ///
 /// Use to read user inputted text from `stdin`.
 ///
-/// Each string in the `*out_words` array is allocated with `malloc()`, and
+/// The `words` array should be initialized with a pointer allocated with `malloc()`,
+/// with the capacity (in elements) specified by `words_cap` before a call.
+///
+/// `words`, `words_cap` and `words_count` are in-out parameters. Their values are used
+/// internally, as well as the result being stored in `words` and `words_count`. This
+/// allows subsequent calls for continous reads.
+///
+/// Each string in the `*words` array is allocated with `malloc()`, and
 /// should be free'd with `free()`. The `*out_word` array itself is allocated
 /// with `malloc()` and should likewise also be free'd with `free()`.
 ///
-/// @param[out] out_words Empty array to be filled with words as null-terminated strings
-/// @param[out] out_words_count Count of words inserted into `*out_words`
-void read_line_as_words(char ***out_words, int *out_words_count, FILE *file);
+/// @param words Allocated array to be filled with words as null-terminated strings
+/// @param words_cap Allocated capacity of in elements of `words`
+/// @param words_count Count of words added to `words`
+/// @param file File opened with `fopen()` to read
+void read_line_as_words(char ***words, int *words_cap, int *words_count, FILE *file);
 
 // Bigrams
 

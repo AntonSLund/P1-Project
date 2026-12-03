@@ -15,7 +15,8 @@ static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCoun
 
 void interface_run(Bigram bigrams[], int bigrams_count) {
     int gCount = 0;
-    char** usrInput = malloc(sizeof(char*) * 10000);
+    int usrInputCapacity = 10000;
+    char** usrInput = malloc(sizeof(char*) * usrInputCapacity);
     char yn = ' ';
     bool reGen = false;
     int amountOfWords = 0;
@@ -26,7 +27,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         printf("Please enter input words (max 100 characters!)\nWhen finished, press enter.\n");
         //put_word_in_array(usrInput, &amountOfWords); //splits usrInput, into strings for each word and put them into array
         //amountOfWords = read_words(usrInput, , stdin, true); WRONG
-        read_line_as_words(&usrInput, &amountOfWords, stdin);
+        read_line_as_words(&usrInput, &usrInputCapacity, &amountOfWords, stdin);
 
         if (strcmp(usrInput[amountOfWords - 1], "q") == 0) {
             break;
