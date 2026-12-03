@@ -11,6 +11,7 @@ static int read_word(char word[], int word_size);
 static int put_word_in_array(char *words[], int* amount_of_words);
 static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int generative_count, int amount_of_words, const char* new_words[]);
 static int read_integer_from_stdin(void);
+static char read_yn_char_from_stdin(void);
 
 void interface_run(Bigram bigrams[], int bigrams_count) {
     int generative_count = 0;
@@ -34,18 +35,16 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         printf("how many words do you wish to be generated? (write a positive integer)\n");
         generative_count = read_integer_from_stdin();
 
-
         //generates text using bigram
         generate_text(bigrams, bigrams_count, user_input_array, generative_count, amount_of_words, (const char **)new_words);
 
         //print user_input_array + output fra bigrams_predict
 
         //checks whether user wishes to regenerate text
-        do {
-            printf("Do you wish to regenerate text (y/n)?\n"); //fix only recieve 1 char
-            scanf(" %c", &y_or_n); //use fgets(stdin) instead
-        } while ((y_or_n != 'y') && (y_or_n != 'n'));
+        printf("Do you wish to regenerate text (y/n)?\n");
+        y_or_n = read_yn_char_from_stdin();
         if (y_or_n == 'n') {
+            //først check om der er plads til det, ellers reallocate room for it.
             user_input_array = realloc(user_input_array, sizeof(char*)*(amount_of_words + generative_count));
             //add generated word strings to words array at the end of it,
             for (int i = 0; i < generative_count; i++) {
@@ -56,8 +55,6 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
                 printf("%s ", user_input_array[i]);
             }
             printf("\n");
-            //first check if there is space for it otherwise reallocate room for it.
-
             //jump to generating more words or write additional text and then generate text.
         }
         y_or_n = '_'; //"resets" y_or_n
@@ -144,6 +141,22 @@ static int read_integer_from_stdin(void) {
         fgets(line, 63, stdin);
 
         if (sscanf(line, " %d", &value) == 1)
+            break;
+
+        printf("Invalid input\n");
+    }
+
+    return value;
+}
+
+static char read_yn_char_from_stdin(void) {
+    char value;
+    while (true)  {
+        printf("> ");
+        char line[64];
+        fgets(line, 63, stdin);
+
+        if (sscanf(line, " %c", &value) == 1)
             break;
 
         printf("Invalid input\n");
