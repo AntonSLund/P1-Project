@@ -108,6 +108,8 @@ static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int 
     return new_word_count;
 }
 
+// Failsafe for command line, used to only read integers.
+// Array is used for scan. Standard scan in c without it would not skip previous input error when trying again.
 static int read_integer_from_stdin(int new_word_count) {
     int value;
     while (true)  {
@@ -124,6 +126,8 @@ static int read_integer_from_stdin(int new_word_count) {
     return value;
 }
 
+// Failsafe for command line, used to only read chars.
+// Array is used for scan. Standard scan in c without it would not skip previous input error when trying again.
 static char read_yn_char_from_stdin(void) {
     char value;
     while (true)  {
