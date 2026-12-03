@@ -10,3 +10,11 @@ execute_process(
 
 add_subdirectory(src)
 
+add_custom_target(
+    p1-test
+    COMMAND p1 --test
+    DEPENDS p1
+    VERBATIM
+    USES_TERMINAL
+)
+
