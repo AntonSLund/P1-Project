@@ -12,7 +12,7 @@ static int grab_word(char word[], int *current_char, FILE *file, bool catch_newl
 static bool whitespace(char char_check);
 static bool sentence_ender(char char_check);
 
-int read_words_from_file(
+void read_words_from_file(
     char ***words, int *words_cap, int *words_count, FILE *file, bool catch_newline) {
     // Read continously until completion while expanding `words`.
     while (true) {

@@ -16,7 +16,7 @@
 /// Each strings in the `*out_words` array is allocated with `malloc()` and should be free'd with
 /// `free()`. The `*out_word` array itself is also allocated with `malloc()`, and should likewise
 /// also be free'd with `free()`.
-int read_words_from_file(
+void read_words_from_file(
     char ***words, int *words_cap, int *words_count, FILE *file, bool catch_newline);
 
 // Bigrams
