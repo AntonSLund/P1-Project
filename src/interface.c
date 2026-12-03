@@ -26,7 +26,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         printf("Please enter input words\nWhen finished, press enter.\n");
         //put_word_in_array(usrInput, &amountOfWords); //splits usrInput, into strings for each word and put them into array
         //amountOfWords = read_words(usrInput, , stdin, true); WRONG
-        read_line_as_words(&usrInput, &amountOfWords, stdin);
+        read_words_from_file(&usrInput, &amountOfWords, stdin, true);
 
         if (strcmp(usrInput[amountOfWords - 1], "q") == 0) {
             break;

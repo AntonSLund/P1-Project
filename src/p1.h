@@ -6,29 +6,17 @@
 
 // Tokenization
 
-/// Read file into array of words, stopping at EOF.
+/// Read file into array of words.
 ///
-/// Use to read an entire file.
+/// @param train_data_filename File path of training data text file
+/// @param[out] out_words Array of words as null-terminated strings
+/// @param[out] out_words_count Count of words in `*out_words`
+/// @returns EXIT_SUCCESS, or EXIT_FAILURE on error
 ///
-/// Each string in the `*out_words` array is allocated with `malloc()`, and
-/// should be free'd with `free()`. The `*out_word` array itself is allocated
-/// with `malloc()` and should likewise also be free'd with `free()`.
-///
-/// @param[out] out_words Empty array to be filled with words as null-terminated strings
-/// @param[out] out_words_count Count of words inserted into `*out_words`
-void read_file_as_words(char ***out_words, int *out_words_count, FILE *file);
-
-/// Read file into array of words, stopping at EOF or newline.
-///
-/// Use to read user inputted text from `stdin`.
-///
-/// Each string in the `*out_words` array is allocated with `malloc()`, and
-/// should be free'd with `free()`. The `*out_word` array itself is allocated
-/// with `malloc()` and should likewise also be free'd with `free()`.
-///
-/// @param[out] out_words Empty array to be filled with words as null-terminated strings
-/// @param[out] out_words_count Count of words inserted into `*out_words`
-void read_line_as_words(char ***out_words, int *out_words_count, FILE *file);
+/// Each strings in the `*out_words` array is allocated with `malloc()` and should be free'd with
+/// `free()`. The `*out_word` array itself is also allocated with `malloc()`, and should likewise
+/// also be free'd with `free()`.
+int read_words_from_file(char ***out_words, int *out_words_count, FILE *file, bool catch_newline);
 
 // Bigrams
 
