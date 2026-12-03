@@ -35,8 +35,8 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         }
 
         printf("how many words do you wish to be generated? (write a positive integer)\n");
-        int val = read_integer_from_stdin();
-        printf("val = %d\n", val);
+        gCount = read_integer_from_stdin();
+        printf("val = %d\n", gCount);
 
         //generates text using bigram
         text_gen(bigrams, bigrams_count, usrInput, gCount, amountOfWords, (const char **)new_words);
