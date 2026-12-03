@@ -23,7 +23,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
 
 
     while (true){
-        printf("Please enter input words (max 100 characters!)\nWhen finished, press enter.\n");
+        printf("Please enter input words\nWhen finished, press enter.\n");
         //put_word_in_array(usrInput, &amountOfWords); //splits usrInput, into strings for each word and put them into array
         //amountOfWords = read_words(usrInput, , stdin, true); WRONG
         read_line_as_words(&usrInput, &amountOfWords, stdin);
@@ -40,8 +40,8 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             if (gCount > 0) break;
         }
 
-        text_gen(bigrams, bigrams_count, usrInput, gCount, amountOfWords, (const char **)new_words); //generates text using bigram
-        // = bigrams_predict(bigrams, bigrams_count, usrInput[amountOfWords - 1]);
+        //generates text using bigram
+        text_gen(bigrams, bigrams_count, usrInput, gCount, amountOfWords, (const char **)new_words);
 
         //print usrInput + output fra bigrams_predict
 
@@ -51,6 +51,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             scanf(" %c", &yn); //use fgets(stdin) instead
         } while ((yn != 'y') && (yn != 'n'));
         if (yn == 'n') {
+            //add generated word strings to words array at the end of it,
             for (int i = 0; i <= gCount; i++) {
                 usrInput[amountOfWords + i] = new_words[i];
             }
@@ -59,8 +60,8 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
                 printf("%s ", usrInput[i]);
             }
             printf("\n");
-            //add generated word strings to words array at the end of it,
             //first check if there is space for it otherwise reallocate room for it.
+
             //jump to generating more words or write additional text and then generate text.
         }
         yn = '_'; //"resets" yn
