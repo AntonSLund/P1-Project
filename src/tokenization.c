@@ -135,7 +135,7 @@ static int grab_word(char word[], int *current_char, FILE *file) {
     // row, adds null-termination (\O) at end of word array and returns length.
     if (sentence_ender(*current_char)) {
         while (sentence_ender(*current_char)) {
-            word[word_length] = *current_char;
+            word[word_length] = '.';
             *current_char = fgetc(file);
             word_length++;
         }
