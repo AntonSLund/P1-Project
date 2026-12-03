@@ -14,6 +14,7 @@ add_custom_target(
     p1-test
     COMMAND p1 --test
     DEPENDS p1
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     VERBATIM
     USES_TERMINAL
 )
