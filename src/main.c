@@ -32,7 +32,7 @@ int main(int argc, char *argv[]) {
 
     int words_cap = 1000;
     char **words = malloc(sizeof(char *) * words_cap);
-    int words_count;
+    int words_count = 0;
     FILE *file = fopen(args.train_data_filename, "rb");
 
     if (!file) {
