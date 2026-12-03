@@ -10,7 +10,7 @@
 static int read_word(char word[], int word_size);
 static int put_word_in_array(char *words[], int* amount_of_words);
 static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int amount_of_words, const char* new_words[]);
-static int read_integer_from_stdin(void);
+static int read_integer_from_stdin(int new_word_count);
 static char read_yn_char_from_stdin(void);
 
 void interface_run(Bigram bigrams[], int bigrams_count) {
@@ -37,7 +37,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
 
             //Collects integer that decides how many words to keep
             printf("\nHow many words do you wish to keep?\nwrite a positive integer or 0 if you are finished generating words\n");
-            generative_count = read_integer_from_stdin();
+            generative_count = read_integer_from_stdin(new_word_count);
 
             //ends program if user no longer wish to generate text
             if (generative_count == 0) {
@@ -98,6 +98,7 @@ static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int 
         printf(" %s", new_words[new_word_count]);
         new_words[new_word_count + 1] = bigrams_predict(bigrams, bigrams_count, new_words[new_word_count]);
         if (new_words[new_word_count + 1][0] == '.') {
+            new_word_count += 1;
             printf("%s", new_words[new_word_count + 1]);
             break;
         }
@@ -107,14 +108,14 @@ static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int 
     return new_word_count;
 }
 
-static int read_integer_from_stdin(void) {
+static int read_integer_from_stdin(int new_word_count) {
     int value;
     while (true)  {
         printf("> ");
         char line[64];
         fgets(line, 63, stdin);
 
-        if (sscanf(line, " %d", &value) == 1)
+        if ((sscanf(line, " %d", &value) == 1 ) && (value <= new_word_count))
             break;
 
         printf("Invalid input\n");
