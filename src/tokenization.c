@@ -141,7 +141,7 @@ void test_tokenization(void) {
 
     int words_cap = 1000;
     char **words = malloc(sizeof(char *) * words_cap);
-    int words_count;
+    int words_count = 0;
     read_words_from_file(&words, &words_cap, &words_count, file, false);
 
     fclose(file);
