@@ -36,7 +36,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         generative_count = read_integer_from_stdin();
 
         //generates text using bigram
-        generate_text(bigrams, bigrams_count, user_input_array, amount_of_words, (const char **)new_words);
+        int new_word_count = generate_text(bigrams, bigrams_count, user_input_array, amount_of_words, (const char **)new_words);
 
         //print user_input_array + output fra bigrams_predict
 
@@ -44,13 +44,12 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         printf("Do you wish to regenerate text (y/n)?\n");
         y_or_n = read_yn_char_from_stdin();
         if (y_or_n == 'n') {
-            //først check om der er plads til det, ellers reallocate room for it.
-            user_input_array = realloc(user_input_array, sizeof(char*)*(amount_of_words + generative_count));
+            user_input_array = realloc(user_input_array, sizeof(char*)*(amount_of_words + new_word_count));
             //add generated word strings to words array at the end of it,
             for (int i = 0; i < generative_count; i++) {
                 user_input_array[amount_of_words + i] = new_words[i];
             }
-            amount_of_words += generative_count;
+            amount_of_words += new_word_count;
             for (int i = 0; i < amount_of_words; i++) {
                 printf("%s ", user_input_array[i]);
             }
@@ -136,7 +135,7 @@ static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int 
         new_word_count += 1;
     }
     printf("\n");
-    return 0;
+    return new_word_count;
 }
 
 static int read_integer_from_stdin(void) {
