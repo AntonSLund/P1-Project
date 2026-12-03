@@ -7,74 +7,72 @@
 #include <string.h>
 
 
-
-//int scan_data(/*char** words,*/ int* gCount, char usrInput[]);
 static int read_word(char word[], int word_size);
-static int put_word_in_array(char *words[], int* amountOfWords);
-static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount, int amountOfWords, const char* new_words[]);
+static int put_word_in_array(char *words[], int* amount_of_words);
+static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int generative_count, int amount_of_words, const char* new_words[]);
 static int read_integer_from_stdin(void);
 
 void interface_run(Bigram bigrams[], int bigrams_count) {
-    int gCount = 0;
-    int userInputCap = 10000;
-    char** usrInput = malloc(sizeof(char*) * userInputCap);
-    char yn = ' ';
-    bool reGen = false;
-    int amountOfWords = 0;
+    int generative_count = 0;
+    int user_input_cap = 10000;
+    char** user_input_array = malloc(sizeof(char*) * user_input_cap);
+    char y_or_n = ' ';
+    bool regenerate_b = false;
+    int amount_of_words = 0;
     char* new_words[100];
 
 
     while (true){
         printf("Please enter input words\nWhen finished, press enter.\n>");
-        //put_word_in_array(usrInput, &amountOfWords); //splits usrInput, into strings for each word and put them into array
-        read_words_from_file(&usrInput, &userInputCap, &amountOfWords, stdin, true);
+        //put_word_in_array(user_input_array, &amount_of_words); //splits user_input_array, into strings for each word and put them into array
+        read_words_from_file(&user_input_array, &user_input_cap, &amount_of_words, stdin, true);
 
-        if (strcmp(usrInput[amountOfWords - 1], "q") == 0) {
+        if (strcmp(user_input_array[amount_of_words - 1], "q") == 0) {
             break;
         }
 
         printf("how many words do you wish to be generated? (write a positive integer)\n");
-        gCount = read_integer_from_stdin();
+        generative_count = read_integer_from_stdin();
 
 
         //generates text using bigram
-        text_gen(bigrams, bigrams_count, usrInput, gCount, amountOfWords, (const char **)new_words);
+        generate_text(bigrams, bigrams_count, user_input_array, generative_count, amount_of_words, (const char **)new_words);
 
-        //print usrInput + output fra bigrams_predict
+        //print user_input_array + output fra bigrams_predict
 
         //checks whether user wishes to regenerate text
         do {
             printf("Do you wish to regenerate text (y/n)?\n"); //fix only recieve 1 char
-            scanf(" %c", &yn); //use fgets(stdin) instead
-        } while ((yn != 'y') && (yn != 'n'));
-        if (yn == 'n') {
-            usrInput = realloc(usrInput, sizeof(char*)*(amountOfWords + gCount));
+            scanf(" %c", &y_or_n); //use fgets(stdin) instead
+        } while ((y_or_n != 'y') && (y_or_n != 'n'));
+        if (y_or_n == 'n') {
+            user_input_array = realloc(user_input_array, sizeof(char*)*(amount_of_words + generative_count));
             //add generated word strings to words array at the end of it,
-            for (int i = 0; i < gCount; i++) {
-                usrInput[amountOfWords + i] = new_words[i];
+            for (int i = 0; i < generative_count; i++) {
+                user_input_array[amount_of_words + i] = new_words[i];
             }
-            amountOfWords += gCount;
-            for (int i = 0; i < amountOfWords; i++) {
-                printf("%s ", usrInput[i]);
+            amount_of_words += generative_count;
+            for (int i = 0; i < amount_of_words; i++) {
+                printf("%s ", user_input_array[i]);
             }
             printf("\n");
             //first check if there is space for it otherwise reallocate room for it.
 
             //jump to generating more words or write additional text and then generate text.
         }
-        yn = '_'; //"resets" yn
+        y_or_n = '_'; //"resets" y_or_n
     }
 
     printf("Your final text is: \n");
     // prints final text
-    for (int i=0; i < amountOfWords; i++) {
-        printf(" %s ", usrInput[i]);
-        free(usrInput[i]);
+    for (int i=0; i < amount_of_words; i++) {
+        printf(" %s ", user_input_array[i]);
+        free(user_input_array[i]);
         if ((i % 6) > 1 ) {
             printf("  \n");
         }
     }
-    free(usrInput);
+    free(user_input_array);
 
 }
 
@@ -104,7 +102,7 @@ static int read_word(char word[], int word_size) {
     return ch;
 }
 
-static int put_word_in_array(char *words[], int* amountOfWords){
+static int put_word_in_array(char *words[], int* amount_of_words){
     int wordArreySize = 100;
     char charac = ' ';
 
@@ -118,19 +116,19 @@ static int put_word_in_array(char *words[], int* amountOfWords){
         }
 
         charac = read_word(word, wordArreySize);
-        words[*amountOfWords] = word;
-        (*amountOfWords)++;
+        words[*amount_of_words] = word;
+        (*amount_of_words)++;
     }
 
-    return *amountOfWords;
+    return *amount_of_words;
 }
 
-static int text_gen(Bigram bigrams[], int bigrams_count, char* word[], int gCount, int amountOfWords, const char* new_words[]) {
-    new_words[0] = bigrams_predict(bigrams, bigrams_count, word[amountOfWords-1]);
-    for (int i = 0; i < amountOfWords; i++) {
+static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int generative_count, int amount_of_words, const char* new_words[]) {
+    new_words[0] = bigrams_predict(bigrams, bigrams_count, word[amount_of_words-1]);
+    for (int i = 0; i < amount_of_words; i++) {
         printf("%s ", word[i]);
     }
-    for (int i = 0; i < gCount; i++) {
+    for (int i = 0; i < generative_count; i++) {
         printf("%s ", new_words[i]);
         new_words[i+1] = bigrams_predict(bigrams, bigrams_count, new_words[i]);
     }
