@@ -27,10 +27,11 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         printf("Please enter input words\nWhen finished, press enter.\n>");
         //put_word_in_array(user_input_array, &amount_of_words); //splits user_input_array, into strings for each word and put them into array
         read_words_from_file(&user_input_array, &user_input_cap, &amount_of_words, stdin, true);
+        printf("\n>");
 
         while (true) {
             //generates text using bigram
-            printf("\nGenerated text:\n>");
+            printf("Generated text:\n>");
             int new_word_count = generate_text(bigrams, bigrams_count, user_input_array, amount_of_words, (const char **)new_words);
 
             //print user_input_array + output fra bigrams_predict
@@ -68,7 +69,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
                 for (int i = 0; i < amount_of_words; i++) {
                     printf("%s ", user_input_array[i]);
                 }
-                printf("\nNew");
+                printf("\nNew ");
                 //jump to generating more words or write additional text and then generate text.
             }
             y_or_n = '_'; //"resets" y_or_n
