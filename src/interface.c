@@ -25,7 +25,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
 
 
     while (true){
-        printf("Please enter input words\nWhen finished, press enter.\n");
+        printf("Please enter input words\nWhen finished, press enter.\n>");
         //put_word_in_array(usrInput, &amountOfWords); //splits usrInput, into strings for each word and put them into array
         //amountOfWords = read_words(usrInput, , stdin, true); WRONG
         read_words_from_file(&usrInput, &userInputCap, &amountOfWords, stdin, true);
@@ -36,7 +36,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
 
         printf("how many words do you wish to be generated? (write a positive integer)\n");
         gCount = read_integer_from_stdin();
-        printf("val = %d\n", gCount);
+
 
         //generates text using bigram
         text_gen(bigrams, bigrams_count, usrInput, gCount, amountOfWords, (const char **)new_words);
