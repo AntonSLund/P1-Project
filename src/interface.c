@@ -9,7 +9,7 @@
 
 static int read_word(char word[], int word_size);
 static int put_word_in_array(char *words[], int* amount_of_words);
-static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int generative_count, int amount_of_words, const char* new_words[]);
+static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int amount_of_words, const char* new_words[]);
 static int read_integer_from_stdin(void);
 static char read_yn_char_from_stdin(void);
 
@@ -36,7 +36,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         generative_count = read_integer_from_stdin();
 
         //generates text using bigram
-        generate_text(bigrams, bigrams_count, user_input_array, generative_count, amount_of_words, (const char **)new_words);
+        generate_text(bigrams, bigrams_count, user_input_array, amount_of_words, (const char **)new_words);
 
         //print user_input_array + output fra bigrams_predict
 
@@ -120,14 +120,20 @@ static int put_word_in_array(char *words[], int* amount_of_words){
     return *amount_of_words;
 }
 
-static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int generative_count, int amount_of_words, const char* new_words[]) {
+static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int amount_of_words, const char* new_words[]) {
     new_words[0] = bigrams_predict(bigrams, bigrams_count, word[amount_of_words-1]);
     for (int i = 0; i < amount_of_words; i++) {
-        printf("%s ", word[i]);
+        printf("%s%s", i?" ":"", word[i]);
     }
-    for (int i = 0; i < generative_count; i++) {
-        printf("%s ", new_words[i]);
-        new_words[i+1] = bigrams_predict(bigrams, bigrams_count, new_words[i]);
+    int new_word_count = 0;
+    while (true) {
+        printf(" %s", new_words[new_word_count]);
+        new_words[new_word_count + 1] = bigrams_predict(bigrams, bigrams_count, new_words[new_word_count]);
+        if (new_words[new_word_count + 1][0] == '.') {
+            printf("%s", new_words[new_word_count + 1]);
+            break;
+        }
+        new_word_count += 1;
     }
     printf("\n");
     return 0;

@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 typedef struct {
     /// Required, file path of training data file
@@ -30,6 +31,7 @@ int main(int argc, char *argv[]) {
         return EXIT_SUCCESS;
     }
 
+    srand(time(NULL));
     int words_cap = 1000;
     char **words = malloc(sizeof(char *) * words_cap);
     int words_count = 0;
