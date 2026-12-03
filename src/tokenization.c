@@ -12,33 +12,25 @@ static int grab_word(char word[], int *current_char, FILE *file, bool catch_newl
 static bool whitespace(char char_check);
 static bool sentence_ender(char char_check);
 
-int read_words_from_file(char ***out_words, int *out_words_count, FILE *file, bool catch_newline) {
-    int words_cap = 1000;
-    char **words = malloc(sizeof(char *) * words_cap);
-    int words_count = 0;
-
+int read_words_from_file(
+    char ***words, int *words_cap, int *words_count, FILE *file, bool catch_newline) {
     // Read continously until completion while expanding `words`.
     while (true) {
         // Tell `read_words()` to use only the last newly allocated part of `words`,
         // by using pointer addition with `words_count`.
         int read_count
-            = read_words(words + words_count, words_cap - words_count, file, catch_newline);
+            = read_words(*words + *words_count, *words_cap - *words_count, file, catch_newline);
         // Zero means we're done reading.
         if (read_count == 0)
             break;
-        words_count += read_count;
+        *words_count += read_count;
         // Reading less than word capacity means we're done.
-        if (words_count < words_cap)
+        if (*words_count < *words_cap)
             break;
 
-        words_cap += 1000;
-        words = realloc(words, sizeof(char *) * words_cap);
+        *words_cap += 1000;
+        *words = realloc(*words, sizeof(char *) * *words_cap);
     }
-
-    *out_words = words;
-    *out_words_count = words_count;
-
-    return words_count;
 }
 
 static int read_words(char *words[], int words_cap, FILE *file, bool catch_newline) {
@@ -147,9 +139,10 @@ void test_tokenization(void) {
     fputs(text, file);
     rewind(file);
 
-    char **words;
+    int words_cap = 1000;
+    char **words = malloc(sizeof(char *) * words_cap);
     int words_count;
-    read_words_from_file(&words, &words_count, file, false);
+    read_words_from_file(&words, &words_cap, &words_count, file, false);
 
     fclose(file);
 

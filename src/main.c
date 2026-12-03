@@ -30,15 +30,17 @@ int main(int argc, char *argv[]) {
         return EXIT_SUCCESS;
     }
 
-    char **words;
+    int words_cap = 1000;
+    char **words = malloc(sizeof(char *) * words_cap);
     int words_count;
     FILE *file = fopen(args.train_data_filename, "rb");
 
     if (!file) {
-        printf("Error: Could not open file \"%s\": %s\n", args.train_data_filename, strerror(errno));
+        printf(
+            "Error: Could not open file \"%s\": %s\n", args.train_data_filename, strerror(errno));
         return EXIT_FAILURE;
     }
-    read_words_from_file(&words, &words_count, file, false);
+    read_words_from_file(&words, &words_cap, &words_count, file, false);
     printf("Read %d words\n", words_count);
 
     fclose(file);
