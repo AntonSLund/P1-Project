@@ -38,7 +38,7 @@ int main(int argc, char *argv[]) {
         printf("Error: Could not open file \"%s\": %s\n", args.train_data_filename, strerror(errno));
         return EXIT_FAILURE;
     }
-    read_words_from_file(&words, &words_count, file, false);
+    read_file_as_words(&words, &words_count, file);
     printf("Read %d words\n", words_count);
 
     fclose(file);

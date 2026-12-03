@@ -7,12 +7,30 @@
 #include <string.h>
 
 // Prototypes.
-static int read_words(char *words[], int words_cap, FILE *file, bool catch_newline);
-static int grab_word(char word[], int *current_char, FILE *file, bool catch_newline);
+static void read_words_from_file( //
+    char ***out_words,
+    int *out_words_count,
+    FILE *file,
+    bool break_on_newline);
+static int read_words(char *words[], int words_cap, FILE *file);
+static int grab_word(char word[], int *current_char, FILE *file);
 static bool whitespace(char char_check);
 static bool sentence_ender(char char_check);
 
-int read_words_from_file(char ***out_words, int *out_words_count, FILE *file, bool catch_newline) {
+void read_file_as_words(char ***out_words, int *out_words_count, FILE *file) {
+    read_words_from_file(out_words, out_words_count, file, false);
+}
+
+void read_line_as_words(char ***out_words, int *out_words_count, FILE *file) {
+    read_words_from_file(out_words, out_words_count, file, true);
+}
+
+static void read_words_from_file( //
+    char ***out_words,
+    int *out_words_count,
+    FILE *file,
+    bool break_on_newline) {
+
     int words_cap = 1000;
     char **words = malloc(sizeof(char *) * words_cap);
     int words_count = 0;
@@ -21,38 +39,62 @@ int read_words_from_file(char ***out_words, int *out_words_count, FILE *file, bo
     while (true) {
         // Tell `read_words()` to use only the last newly allocated part of `words`,
         // by using pointer addition with `words_count`.
-        int read_count
-            = read_words(words + words_count, words_cap - words_count, file, catch_newline);
+        int read_count = read_words(words + words_count, words_cap - words_count, file);
         // Zero means we're done reading.
         if (read_count == 0)
             break;
         words_count += read_count;
-        // Reading less than word capacity means we're done.
-        if (words_count < words_cap)
-            break;
 
-        words_cap += 1000;
-        words = realloc(words, sizeof(char *) * words_cap);
+        // Check if `read_words()` has yielded because of a newline.
+        // We know that a newline is always the character
+        // at index 0 in the last string in `words`.
+        if (words[words_count - 1][0] == '\n') {
+            free(words[words_count - 1]);
+            words_count -= 1;
+
+            // When reading from the command line, i.e.
+            // from stdin, we need to break when reaching
+            // a newline. We do that here.
+            if (break_on_newline)
+                break;
+        }
+
+        // Only expand allocation when needed.
+        // Reading might have been break'd by a newline,
+        // meaning we haven't used the capacity yet.
+        if (words_count >= words_cap) {
+            words_cap += 1000;
+            words = realloc(words, sizeof(char *) * words_cap);
+        }
     }
 
     *out_words = words;
     *out_words_count = words_count;
-
-    return words_count;
 }
 
-static int read_words(char *words[], int words_cap, FILE *file, bool catch_newline) {
+/// Read file, separate words, add each word to `word`.
+///
+/// Each word is a null-terminated string allocated with `malloc()`,
+/// that should be freed with `free()`.
+///
+/// Returns when reaching EOF or newline. A return value of `0`
+/// means that EOF is reached. A call might return less than `count`
+/// without reaching EOF, in which case another call should be made.
+///
+/// Reads up to amount given by `count`. Might return a count
+/// less than `count`, if EOF or newline is reached.
+static int read_words(char *words[], int count, FILE *file) {
     int word_count = 0;
     int current_char = fgetc(file);
 
     // Runs through the words until there are none left or it hits the cap.
-    for (int i = 0; i < words_cap; i++) {
+    for (int i = 0; i < count; i++) {
         // Allocates memory for an array for a word.
         char *word = malloc(sizeof(char) * 100);
         // Saves length of the current word.
-        int word_length = grab_word(word, &current_char, file, catch_newline);
+        int word_length = grab_word(word, &current_char, file);
         // Frees memory allocated above if no word is found/length = 0, breaks out of for loop.
-        if (word_length == 0 || word_length == 1 && word[0] == '\n') {
+        if (word_length == 0) {
             free(word);
             break;
         }
@@ -61,6 +103,10 @@ static int read_words(char *words[], int words_cap, FILE *file, bool catch_newli
         // Saves the word in our "words" array and increases by 1 to get ready for next word.
         words[word_count] = word;
         word_count += 1;
+
+        // Break on newline, after inserting it as a word.
+        if (word_length == 1 && word[0] == '\n')
+            break;
     }
 
     // Returns the count/amount of words in our "words" array.
@@ -68,19 +114,21 @@ static int read_words(char *words[], int words_cap, FILE *file, bool catch_newli
 }
 
 // Grabs words from file, saves it and returns the length.
-static int grab_word(char word[], int *current_char, FILE *file, bool catch_newline) {
+// Each newlines is treated as an individual word.
+static int grab_word(char word[], int *current_char, FILE *file) {
     int word_length = 0;
 
-    // if input is from main, bool is false, if from interface bool true and ends
-    if (*current_char == '\n' && catch_newline == true) {
+    // Skips character if whitespace is true, except break on newline.
+    while (whitespace(*current_char) && *current_char != '\n') {
+        *current_char = fgetc(file);
+    }
+    // Break on newlines so we can handle them separately.
+    // Check after skipping whitspace to handle "foo\n" and "foo   \n" equally.
+    if (*current_char == '\n') {
         word[word_length] = *current_char;
         word_length++;
+        word[word_length] = '\0';
         return word_length;
-    }
-
-    // Skips character if whitespace is true.
-    while (whitespace(*current_char)) {
-        *current_char = fgetc(file);
     }
 
     // Uses sentence_ender to check if line/sentence is ended, while loop runs if multiple dots in a
@@ -104,22 +152,28 @@ static int grab_word(char word[], int *current_char, FILE *file, bool catch_newl
         word_length++;
     }
 
+    // TODO: Use 'central exit cleanup' design pattern.
+
     // Closes off the array with a null-termination and returns the length.
     word[word_length] = '\0';
     return word_length;
 }
 
-// Checks if char is whitespace/needs to be skipped.
-static bool whitespace(char char_check) {
+// TODO: Instead black-listing with 'whitespace()', we
+// should white-list with a 'word_char()' or similar.
 
-    return isspace(char_check) || char_check == '(' || char_check == ')' || char_check == '['
-        || char_check == ']' || char_check == ',' || char_check == '"';
+// Checks if char is whitespace/needs to be skipped.
+static bool whitespace(char ch) {
+
+    return isspace(ch)
+        // Check if the string contains the char
+        || strchr("()[],\"", ch) != NULL;
 }
 
 // Checks if line/sentence has ended with a dot.
-static bool sentence_ender(char char_check) {
+static bool sentence_ender(char ch) {
 
-    return (char_check == '.');
+    return ch == '.';
 }
 
 void test_tokenization(void) {
@@ -142,21 +196,66 @@ void test_tokenization(void) {
     int valid_words_count = sizeof(valid_words) / sizeof(valid_words[0]);
 
     FILE *file = tmpfile();
-
     fputs(text, file);
     rewind(file);
 
-    char **words;
-    int words_count;
-    read_words_from_file(&words, &words_count, file, false);
+    {
+        // Test `read_file_as_words()`
+
+        char **words;
+        int words_count;
+        read_file_as_words(&words, &words_count, file);
+
+        // Expect to read entire file
+        assert(words_count == valid_words_count);
+
+        for (int i = 0; i < words_count; ++i)
+            assert(strcmp(words[i], valid_words[i]) == 0);
+
+        for (int i = 0; i < words_count; ++i)
+            free(words[i]);
+        free(words);
+    }
+
+    rewind(file);
+
+    {
+        // Test `read_line_as_words()`
+
+        char **words;
+        int words_count;
+        read_line_as_words(&words, &words_count, file);
+
+        // Expect to read only up to the first newline
+        assert(words_count == 5);
+
+        for (int i = 0; i < words_count; ++i)
+            assert(strcmp(words[i], valid_words[i]) == 0);
+
+        for (int i = 0; i < words_count; ++i)
+            free(words[i]);
+        free(words);
+
+        // Perform second read
+
+        read_line_as_words(&words, &words_count, file);
+
+        assert(words_count == 5);
+
+        for (int i = 0; i < words_count; ++i)
+            assert(strcmp(words[i], valid_words[5 + i]) == 0);
+
+        for (int i = 0; i < words_count; ++i)
+            free(words[i]);
+        free(words);
+
+        // Perform EOF read
+
+        read_line_as_words(&words, &words_count, file);
+
+        assert(words_count == 0);
+        free(words);
+    }
 
     fclose(file);
-
-    assert(words_count == valid_words_count);
-    for (int i = 0; i < valid_words_count; ++i)
-        assert(strcmp(words[i], valid_words[i]) == 0);
-
-    for (int i = 0; i < words_count; ++i)
-        free(words[i]);
-    free(words);
 }
