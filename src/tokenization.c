@@ -123,7 +123,7 @@ static int grab_word(char word[], int *current_char, FILE *file) {
         *current_char = fgetc(file);
     }
     // Break on newlines so we can handle them separately.
-    // Check after skipping whitspace to handle "foo\n" and "foo   \n" equally.
+    // Check after skipping whitespace to handle "foo\n" and "foo   \n" equally.
     if (*current_char == '\n') {
         word[word_length] = *current_char;
         word_length++;
@@ -131,7 +131,7 @@ static int grab_word(char word[], int *current_char, FILE *file) {
         return word_length;
     }
 
-    // Uses sentence_ender to check if line/sentence is ended, while loop runs if multiple dots in a
+    // Uses sentence_ender to check if line/sentence is ended, while loop runs if multiple in a
     // row, adds null-termination (\O) at end of word array and returns length.
     if (sentence_ender(*current_char)) {
         while (sentence_ender(*current_char)) {
@@ -166,14 +166,14 @@ static int grab_word(char word[], int *current_char, FILE *file) {
 static bool whitespace(char ch) {
 
     return isspace(ch)
-        // Check if the string contains the char
-        || strchr("()[],\"", ch) != NULL;
+        // Check if the string contains the char, if found turns it to "!= NULL" meaning true for the bool.
+        || ch != '\0' && strchr("()[],\"", ch) != NULL;
 }
 
 // Checks if line/sentence has ended with a dot.
 static bool sentence_ender(char ch) {
 
-    return ch == '.';
+    return ch != '\0' && strchr(".!?", ch) != NULL;
 }
 
 void test_tokenization(void) {
