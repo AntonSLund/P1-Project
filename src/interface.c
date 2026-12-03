@@ -49,7 +49,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             scanf(" %c", &yn); //use fgets(stdin) instead
         } while ((yn != 'y') && (yn != 'n'));
         if (yn == 'n') {
-            usrInput = realloc(usrInput, 10000);
+            usrInput = realloc(usrInput, sizeof(char*)*(amountOfWords + gCount));
             //add generated word strings to words array at the end of it,
             for (int i = 0; i <= gCount; i++) {
                 usrInput[amountOfWords + i] = new_words[i];
