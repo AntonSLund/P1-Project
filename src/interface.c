@@ -40,12 +40,18 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             // TODO: print user_input_array + output fra bigrams_predict
 
             // Collects integer that decides how many words to keep
-            printf("\nHow many words do you wish to keep (positive integer, 0 to cancel)?\n");
+            printf("\nHow many words do you wish to keep (positive integer, 0 to regenerate text)?\n");
             generative_count = read_integer_from_stdin(new_word_count);
 
             // Ends program if user no longer wish to generate text
             if (generative_count == 0) {
-                break;
+                printf("Kept text: ");
+                for (int i = 0; i < amount_of_words; i++) {
+                    printf("%s ", user_input_array[i]);
+                }
+                printf("\n");
+                printf("\n");
+                continue;
             }
 
             // Print user_input_array + chosen output from generate_text
@@ -60,25 +66,23 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             // TODO: Don't ask to regenerate text that the user has already said yes to
             // by entering a number >0.
 
-            //checks whether user wishes to regenerate text
-            printf("\nDo you wish to regenerate text (y/n)?\n");
-            y_or_n = read_yn_char_from_stdin();
-            if (y_or_n == 'n') {
-                // TODO: first check if there is space for it, otherwise reallocate room for it.
-                user_input_array = realloc(user_input_array, sizeof(char*)*(amount_of_words + generative_count));
-                // TODO: mby add generated word strings to words array at the end of it,
-                for (int i = 0; i < generative_count; i++) {
-                    user_input_array[amount_of_words + i] = new_words[i];
-                }
-                amount_of_words += generative_count;
-                printf("Kept text: ");
-                for (int i = 0; i < amount_of_words; i++) {
-                    printf("%s ", user_input_array[i]);
-                }
-                printf("\nNew ");
-                //jump to generating more words or write additional text and then generate text.
+            // TODO: first check if there is space for it, otherwise reallocate room for it.
+            user_input_array = realloc(user_input_array, sizeof(char*)*(amount_of_words + generative_count));
+            // TODO: mby add generated word strings to words array at the end of it,
+            for (int i = 0; i < generative_count; i++) {
+                user_input_array[amount_of_words + i] = new_words[i];
             }
-            y_or_n = '_'; //"resets" y_or_n
+            amount_of_words += generative_count;
+            printf("Kept text: ");
+            for (int i = 0; i < amount_of_words; i++) {
+                printf("%s ", user_input_array[i]);
+            }
+            printf("\n");
+            printf("\nNew ");
+
+            if (user_input_array[amount_of_words][0] == '.') {
+                break;
+            }
         }
         break;
     }
@@ -141,7 +145,7 @@ static int read_integer_from_stdin(int new_word_count) {
 
 // Failsafe for command line, used to only read chars.
 // Array is used for scan. Standard scan in c without it would not skip previous input error when trying again.
-static char read_yn_char_from_stdin(void) {
+/*static char read_yn_char_from_stdin(void) {
     char value;
     while (true)  {
         printf("> ");
@@ -155,4 +159,4 @@ static char read_yn_char_from_stdin(void) {
     }
 
     return value;
-}
+}*/
