@@ -67,6 +67,5 @@ void interface_run(Bigram bigrams[], int bigrams_count);
 void test_tokenization(void);
 void test_bigrams(void);
 void test_inference(void);
-void test_collections(void);
 
 #endif
