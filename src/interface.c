@@ -37,7 +37,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             // TODO: print user_input_array + output fra bigrams_predict
 
             // Collects integer that decides how many words to keep
-            printf("\nHow many words do you wish to keep?\nwrite a positive integer or 0 if you are finished generating words\n");
+            printf("\nHow many words do you wish to keep (positive integer, 0 to cancel)?\n");
             generative_count = read_integer_from_stdin(new_word_count);
 
             // Ends program if user no longer wish to generate text
