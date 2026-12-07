@@ -27,6 +27,7 @@ int main(int argc, char *argv[]) {
         test_tokenization();
         test_bigrams();
         test_inference();
+        test_collections();
         printf("All tests passed!\n");
         return EXIT_SUCCESS;
     }

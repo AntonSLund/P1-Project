@@ -1,0 +1,247 @@
+#include "collections.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX(A, B) ((A) >= (B) ? (A) : (B))
+
+struct BNode {
+    BNode *parent;
+    // Allow access both as left/right, and as array.
+    //
+    // NOTE: The union allows that the memory can be accessed either through
+    // the `left` and `right` fields, or through the `children` array,
+    // e.g. reading or writing `left` is the same as reading or
+    // writing `children[0]`.
+    //
+    // Using this, we can refer to children in a way where we
+    // are also able to invert the direction. The direction
+    // can be inverted by saying `1 - index`, i.e. if you have
+    // direction left at index `0`, you can attain direction right
+    // at `1` index by doing: `1 - 0 = 1`, and for the other right
+    // to left: `1 - 1 = 0`.
+    //
+    // tl;dr `left == children[0] && right == children[1]`.
+    union {
+        struct {
+            BNode *left, *right;
+        };
+        BNode *children[2];
+    };
+    void *value;
+    union {
+        struct {
+            int height_left, height_right;
+        };
+        int heights[2];
+    };
+    // Store key inside node struct.
+    //
+    // NOTE: Flexible array member. sizeof(BNode) excludes this
+    // field. When allocatig a BNode, add BTree::key_size
+    // to the allocated capacity.
+    //
+    // The type `unsigned char` is chosen because it's equivalent
+    // to one byte. This means the key size will directly corrospond
+    // to the amount of chars and the amount of bytes allocated.
+    //
+    // This mechanism allows us to store an arbitrarily sized
+    // key in the BNode struct itself, rather than having to
+    // make a seperate heap allocation for the key. This makes
+    // the code faster.
+    //
+    // For more information, see:
+    // - https://en.wikipedia.org/wiki/Locality_of_reference.
+    // - https://en.cppreference.com/c/language/struct.
+    unsigned char key[];
+};
+
+typedef enum {
+    BNode_Left = 0,
+    BNode_Right = 1,
+} BNodeDirection;
+
+static int node_height(const BNode *n) {
+    return MAX(n->height_left, n->height_right);
+}
+
+void btree_init(BTree *b, int key_size, CmpFn *cmp_fn, int value_size) {
+    *b = (BTree) {
+        .root = NULL,
+        .cmp_fn = cmp_fn,
+        .key_size = key_size,
+        .value_size = value_size,
+        .node_count = 0,
+    };
+}
+
+static void free_node_rec(BNode *n);
+
+void btree_destroy(BTree *b) {
+    free_node_rec(b->root);
+}
+
+static void free_node_rec(BNode *n) {
+    if (!n)
+        return;
+    free_node_rec(n->left);
+    free_node_rec(n->right);
+    free(n->value);
+    free(n);
+}
+
+static int insert_node_rec(
+    BTree *b, BNode **node_ptr, BNode *parent, const void *key, const void *value);
+static BNode *rotate_subtree(BNode *a, BNodeDirection dir);
+static BNode *allocate_node_at_ptr(BTree *b, BNode *parent, const void *key, const void *value);
+
+void btree_set(BTree *b, const void *key, const void *value) {
+    insert_node_rec(b, &b->root, NULL, key, value);
+}
+
+static int insert_node_rec(
+    BTree *b, BNode **node_ptr, BNode *parent, const void *key, const void *value) {
+
+    if (!*node_ptr) {
+        *node_ptr = allocate_node_at_ptr(b, parent, key, value);
+        return 0;
+    }
+    BNode *a = *node_ptr;
+
+    int cmp = b->cmp_fn(key, a->key);
+
+    if (cmp == 0) {
+        memcpy(a->value, value, b->value_size);
+        return node_height(a);
+    }
+
+    if (cmp < 0) {
+        a->height_left = insert_node_rec(b, &a->left, a, key, value) + 1;
+    } else {
+        a->height_right = insert_node_rec(b, &a->right, a, key, value) + 1;
+    }
+
+    int height_diff = a->height_left - a->height_right;
+    if (abs(height_diff) < 2) {
+        return node_height(a);
+    }
+
+    *node_ptr = rotate_subtree(a, height_diff < 0 ? BNode_Right : BNode_Left);
+    return node_height(*node_ptr);
+}
+
+static BNode *rotate_subtree(BNode *a, BNodeDirection dir) {
+    BNode *b = a->children[dir];
+
+    // assuming left
+    // a > c > b
+    //
+    //     a
+    //   /          c
+    //  b    ->   /  \.
+    //   \       b    a
+    //    c
+
+    if (!a->children[1 - dir] && !b->children[dir]) {
+        BNode *c = b->children[1 - dir];
+
+        // Sanity check.
+        assert(
+            !a->children[1 - dir] && !b->children[dir] && !c->children[dir]
+            && !c->children[1 - dir]);
+
+        c->parent = a->parent;
+        c->children[dir] = b;
+        c->children[1 - dir] = a;
+
+        a->parent = c;
+        b->parent = c;
+
+        a->children[dir] = NULL;
+        b->children[1 - dir] = NULL;
+
+        a->heights[dir] = 0;
+        b->heights[1 - dir] = 0;
+        c->heights[dir] = 1;
+        c->heights[1 - dir] = 1;
+
+        return c;
+    }
+
+    // assuming left
+    // d < b < e < a < c
+    //
+    //         a                   b
+    //      /    \              /    \.
+    //    b       c     ->    d       a
+    //  /  \                        /   \.
+    // d    e                      e     c
+
+    a->children[dir] = b->children[1 - dir];
+    b->children[1 - dir] = a;
+    a->parent = b;
+
+    a->heights[dir] = a->children[dir] ? node_height(a->children[dir]) + 1 : 0;
+    b->heights[1 - dir] = node_height(a) + 1;
+
+    return b;
+}
+
+static BNode *allocate_node_at_ptr(BTree *b, BNode *parent, const void *key, const void *value) {
+
+    BNode *n = malloc(sizeof(BNode) + b->key_size);
+    *n = (BNode) { .parent = parent }; // Every other member is null-initialized.
+    memcpy(n->key, key, b->key_size);
+
+    n->value = malloc(b->value_size);
+    memcpy(n->value, value, b->value_size);
+
+    b->node_count += 1;
+
+    return n;
+}
+
+static BNode *lookup_node_rec(BTree *b, BNode *n, const void *key);
+
+void *btree_get(BTree *b, const void *key) {
+    BNode *n = lookup_node_rec(b, b->root, key);
+    return n ? n->value : NULL;
+}
+
+static BNode *lookup_node_rec(BTree *b, BNode *n, const void *key) {
+    if (!n) {
+        return NULL;
+    }
+    int cmp = b->cmp_fn(key, n->key);
+    if (cmp == 0) {
+        return n;
+    } else if (cmp < 0) {
+        return lookup_node_rec(b, n->left, key);
+    } else {
+        return lookup_node_rec(b, n->right, key);
+    }
+}
+
+static int int_cmp(const void *a, const void *b) {
+    return *(int *)a - *(int *)b;
+}
+
+void test_collections(void) {
+    BTree btree, *b = &btree;
+    btree_init(b, sizeof(int), int_cmp, sizeof(int));
+
+    int keys[] = { 16, 15, 12, 19, 8, 1, 3, 9, 0, 11, 5, 13, 10, 4, 14, 6, 17, 2, 7, 18 };
+
+    for (int i = 0; i < 20; ++i) {
+        btree_set(b, (int[]) { keys[i] }, (int[]) { i });
+
+        for (int j = 0; j < i; ++j) {
+            int *found = btree_get(b, (int[]) { keys[j] });
+            assert(found);
+            assert(*found == j);
+        }
+    }
+
+    btree_destroy(b);
+}
