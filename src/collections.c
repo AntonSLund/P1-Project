@@ -87,7 +87,8 @@ static void free_node_rec(BNode *n) {
         return;
     free_node_rec(n->left);
     free_node_rec(n->right);
-    free(n->value);
+    if (n->value)
+        free(n->value);
     free(n);
 }
 
@@ -112,7 +113,9 @@ static int insert_node_rec(
     int cmp = b->cmp_fn(key, a->key);
 
     if (cmp == 0) {
-        memcpy(a->value, value, b->value_size);
+        if (b->value_size > 0) {
+            memcpy(a->value, value, b->value_size);
+        }
         return node_height(a);
     }
 
@@ -194,8 +197,10 @@ static BNode *allocate_node_at_ptr(BTree *b, BNode *parent, const void *key, con
     *n = (BNode) { .parent = parent }; // Every other member is null-initialized.
     memcpy(n->key, key, b->key_size);
 
-    n->value = malloc(b->value_size);
-    memcpy(n->value, value, b->value_size);
+    if (b->value_size > 0) {
+        n->value = malloc(b->value_size);
+        memcpy(n->value, value, b->value_size);
+    }
 
     b->node_count += 1;
 
@@ -206,7 +211,15 @@ static BNode *lookup_node_rec(BTree *b, BNode *n, const void *key);
 
 void *btree_get(BTree *b, const void *key) {
     BNode *n = lookup_node_rec(b, b->root, key);
-    return n ? n->value : NULL;
+    if (!n)
+        return NULL;
+    if (b->value_size == 0)
+        return (void *)1; // Something that is != NULL.
+    return n->value;
+}
+
+bool btree_has(BTree *b, const void *key) {
+    return btree_get(b, key) != NULL;
 }
 
 static BNode *lookup_node_rec(BTree *b, BNode *n, const void *key) {
@@ -228,20 +241,40 @@ static int int_cmp(const void *a, const void *b) {
 }
 
 void test_collections(void) {
-    BTree btree, *b = &btree;
-    btree_init(b, sizeof(int), int_cmp, sizeof(int));
+    {
+        // Test with int as key and value.
 
-    int keys[] = { 16, 15, 12, 19, 8, 1, 3, 9, 0, 11, 5, 13, 10, 4, 14, 6, 17, 2, 7, 18 };
+        BTree btree, *b = &btree;
+        btree_init(b, sizeof(int), int_cmp, sizeof(int));
 
-    for (int i = 0; i < 20; ++i) {
-        btree_set(b, (int[]) { keys[i] }, (int[]) { i });
+        int keys[] = { 16, 15, 12, 19, 8, 1, 3, 9, 0, 11, 5, 13, 10, 4, 14, 6, 17, 2, 7, 18 };
 
-        for (int j = 0; j < i; ++j) {
-            int *found = btree_get(b, (int[]) { keys[j] });
-            assert(found);
-            assert(*found == j);
+        for (int i = 0; i < 20; ++i) {
+            btree_set(b, (int[]) { keys[i] }, (int[]) { i });
+
+            for (int j = 0; j < i; ++j) {
+                int *found = btree_get(b, (int[]) { keys[j] });
+                assert(found);
+                assert(*found == j);
+            }
         }
+        btree_destroy(b);
     }
 
-    btree_destroy(b);
+    {
+        // Test with int as key and no value.
+
+        BTree btree, *b = &btree;
+        btree_init(b, sizeof(int), int_cmp, 0);
+
+        btree_set(b, (int[]) { 3 }, NULL);
+        btree_set(b, (int[]) { 7 }, NULL);
+        btree_set(b, (int[]) { 4 }, NULL);
+
+        assert(btree_has(b, (int[]) { 3 }));
+        assert(btree_has(b, (int[]) { 7 }));
+        assert(!btree_has(b, (int[]) { 8 }));
+
+        btree_destroy(b);
+    }
 }
