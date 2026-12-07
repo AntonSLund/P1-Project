@@ -7,9 +7,12 @@
 #include <string.h>
 
 
-static int read_word(char word[], int word_size);
-static int put_word_in_array(char *words[], int* amount_of_words);
-static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int amount_of_words, const char* new_words[]);
+static int generate_text(
+    Bigram bigrams[],
+    int bigrams_count,
+    char* word[],
+    int amount_of_words,
+    const char* new_words[]);
 static int read_integer_from_stdin(int new_word_count);
 static char read_yn_char_from_stdin(void);
 
@@ -92,7 +95,13 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
     free(user_input_array);
 }
 
-static int generate_text(Bigram bigrams[], int bigrams_count, char* word[], int amount_of_words, const char* new_words[]) {
+static int generate_text(
+    Bigram bigrams[],
+    int bigrams_count,
+    char* word[],
+    int amount_of_words,
+    const char* new_words[]) {
+
     new_words[0] = bigrams_predict(bigrams, bigrams_count, word[amount_of_words-1]);
     for (int i = 0; i < amount_of_words; i++) {
         printf("%s%s", i?" ":"", word[i]);
