@@ -41,6 +41,11 @@ typedef struct BNode BNode;
 /// The collection can be used in valueless mode, i.e. acting as a key set rather than a key-value
 /// map. This is done by passing `0` as the `value_size` argument of `btree_init()`. In this case,
 /// `btree_get()` becomes meaningless, and you should only use `btree_has()`.
+///
+/// For more information, see:
+/// - https://en.wikipedia.org/wiki/Binary_search_tree
+/// - https://en.wikipedia.org/wiki/AVL_tree (`BTree` is almost an AVL tree)
+/// - https://en.cppreference.com/cpp/container/map (C++ version of this data structure)
 typedef struct {
     BNode *root;
     CmpFn *cmp_fn;
