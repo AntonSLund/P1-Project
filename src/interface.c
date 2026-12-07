@@ -54,6 +54,9 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             }
             printf("\n");
 
+            // TODO: Don't ask to regenerate text that the user has already said yes to
+            // by entering a number >0.
+
             //checks whether user wishes to regenerate text
             printf("\nDo you wish to regenerate text (y/n)?\n");
             y_or_n = read_yn_char_from_stdin();
