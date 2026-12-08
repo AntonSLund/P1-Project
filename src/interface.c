@@ -35,8 +35,6 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
                 amount_of_words,
                 (const char **)new_words);
 
-            // TODO: print user_input_array + output fra bigrams_predict
-
             // Collects integer that decides how many words to keep
             printf(
                 "\nHow many words do you wish to keep (positive integer, 0 to regenerate text)?\n");
@@ -62,13 +60,9 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             }
             printf("\n");
 
-            // TODO: Don't ask to regenerate text that the user has already said yes to
-            // by entering a number >0.
-
             // TODO: first check if there is space for it, otherwise reallocate room for it.
             user_input_array = realloc(
                 user_input_array, sizeof(char *) * (amount_of_words + generative_count));
-            // TODO: mby add generated word strings to words array at the end of it,
             for (int i = 0; i < generative_count; i++) {
                 user_input_array[amount_of_words + i] = new_words[i];
             }
