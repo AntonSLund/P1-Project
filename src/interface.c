@@ -26,9 +26,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
     int amount_of_words = 0;
 
     while (true) {
-        // printf("\nWrite text (<Enter> when finished)\n> ");
-
-        printf("\nWrite text (<Enter> to continue)\n\n");
+        printf("\nWrite text (<Enter> to continue)\n\n> ");
         for (int i = 0; i < amount_of_words; i++) {
             printf("%s ", user_input_array[i]);
         }
