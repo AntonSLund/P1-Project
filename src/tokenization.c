@@ -18,8 +18,8 @@ void read_words_from_file(
     while (true) {
         // Tell `read_words()` to use only the last newly allocated part of `words`,
         // by using pointer addition with `words_count`.
-        int read_count
-            = read_words(*words + *words_count, *words_cap - *words_count, file, catch_newline);
+        int read_count = read_words(
+            *words + *words_count, *words_cap - *words_count, file, catch_newline);
         // Zero means we're done reading.
         if (read_count == 0)
             break;
@@ -40,7 +40,8 @@ static int read_words(char *words[], int words_cap, FILE *file, bool catch_newli
     // Runs through the words until there are none left or it hits the cap.
     for (int i = 0; i < words_cap; i++) {
         // Allocates memory for an array for a word.
-        char *word = malloc(sizeof(char) * 100);
+        // Some 'words' in the CUAD dataset are above 100, 200 seems to work.
+        char *word = malloc(sizeof(char) * 200);
         // Saves length of the current word.
         int word_length = grab_word(word, &current_char, file, catch_newline);
         // Frees memory allocated above if no word is found/length = 0, breaks out of for loop.
