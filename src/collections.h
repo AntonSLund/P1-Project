@@ -35,8 +35,8 @@ typedef struct BNode BNode;
 ///
 /// Any type can be used for the value type. Internally, the collection allocates
 /// each value using `malloc()`. `btree_get()` returns a pointer to this allocated
-/// memory. The memory is free'd internally either when replaced or in `btree_destroy()`,
-/// and you should there NOT free the pointer returned by `btree_get()`.
+/// memory. The memory is freed internally either when replaced or in `btree_destroy()`,
+/// and you should therefore NOT free the pointer returned by `btree_get()`.
 ///
 /// The collection can be used in valueless mode, i.e. acting as a key set rather than a key-value
 /// map. This is done by passing `0` as the `value_size` argument of `btree_init()`. In this case,

@@ -62,7 +62,7 @@ static int bigram_words_cmp(const void *va, const void *vb) {
     if (word1_cmp != 0)
         return word1_cmp;
 
-    // Occurences in reverse order.
+    // Occurrences in reverse order.
     return b->occurrences - a->occurrences;
 }
 

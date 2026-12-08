@@ -38,16 +38,16 @@ struct BNode {
     // Store key inside node struct.
     //
     // NOTE: Flexible array member. sizeof(BNode) excludes this
-    // field. When allocatig a BNode, add BTree::key_size
+    // field. When allocating a BNode, add BTree::key_size
     // to the allocated capacity.
     //
     // The type `unsigned char` is chosen because it's equivalent
-    // to one byte. This means the key size will directly corrospond
+    // to one byte. This means the key size will directly correspond
     // to the amount of chars and the amount of bytes allocated.
     //
     // This mechanism allows us to store an arbitrarily sized
     // key in the BNode struct itself, rather than having to
-    // make a seperate heap allocation for the key. This makes
+    // make a separate heap allocation for the key. This makes
     // the code faster.
     //
     // For more information, see:

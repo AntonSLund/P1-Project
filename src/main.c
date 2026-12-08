@@ -94,7 +94,7 @@ static Args parse_args(int argc, char *argv[]) {
             exit(EXIT_SUCCESS);
         } else if (strcmp(argv[i], "--test") == 0) {
             args.run_tests_and_exit = true;
-            // Anormal execution; skip checks.
+            // A normal execution; skip checks.
             return args;
         } else if (strcmp(argv[i], "--train-only") == 0) {
             args.train_only_then_exit = true;
