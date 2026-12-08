@@ -51,11 +51,11 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             for (int i = 0; i < MIN(3, amount_of_words); ++i) {
                 printf("%s ", user_input_array[MAX(0, amount_of_words - 3) + i]);
             }
-            printf("\033[1;32m+");
+            printf("+");
             for (int i = 0; i < new_word_count; ++i) {
                 printf(" %s", new_words[i]);
             }
-            printf("\033[0m\n\n");
+            printf("\n\n");
 
             printf(
                 "Count of generated words to save (integer) "
