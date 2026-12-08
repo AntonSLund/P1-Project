@@ -35,3 +35,13 @@ PackParameters:
 
 AlwaysBreakBeforeMultilineStrings: true
 
+# Prefer
+#     sum = add(
+#       a, b);
+# to
+#     sum
+#         = add(a, b);
+PenaltyBreakAssignment: 20
+PenaltyBreakBeforeFirstCallParameter: 2
+
+

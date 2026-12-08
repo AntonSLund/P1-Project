@@ -66,8 +66,8 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             // by entering a number >0.
 
             // TODO: first check if there is space for it, otherwise reallocate room for it.
-            user_input_array
-                = realloc(user_input_array, sizeof(char *) * (amount_of_words + generative_count));
+            user_input_array = realloc(
+                user_input_array, sizeof(char *) * (amount_of_words + generative_count));
             // TODO: mby add generated word strings to words array at the end of it,
             for (int i = 0; i < generative_count; i++) {
                 user_input_array[amount_of_words + i] = new_words[i];
@@ -113,8 +113,8 @@ static int generate_text(
     int new_word_count = 0;
     while (true) {
         printf(" %s", new_words[new_word_count]);
-        new_words[new_word_count + 1]
-            = bigrams_predict(bigrams, bigrams_count, new_words[new_word_count]);
+        new_words[new_word_count + 1] = bigrams_predict(
+            bigrams, bigrams_count, new_words[new_word_count]);
         if (new_words[new_word_count + 1][0] == '.') {
             new_word_count += 1;
             printf("%s", new_words[new_word_count]);
