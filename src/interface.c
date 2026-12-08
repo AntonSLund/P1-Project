@@ -1,10 +1,8 @@
 #include "p1.h"
 #include <assert.h>
 #include <stdbool.h>
-#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 
 
 static int generate_text(
@@ -19,8 +17,6 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
     int generative_count = 0;
     int user_input_cap = 10000;
     char** user_input_array = malloc(sizeof(char*) * user_input_cap);
-    char y_or_n = ' ';
-    bool regenerate_b = false;
     int amount_of_words = 0;
     char* new_words[100];
 
