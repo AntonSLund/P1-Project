@@ -14,7 +14,7 @@ static bool sentence_ender(char char_check);
 
 void read_words_from_file(
     char ***words, int *words_cap, int *words_count, FILE *file, bool catch_newline) {
-    // Read continously until completion while expanding `words`.
+    // Read continuously until completion while expanding `words`.
     while (true) {
         // Tell `read_words()` to use only the last newly allocated part of `words`,
         // by using pointer addition with `words_count`.
@@ -106,7 +106,7 @@ static bool whitespace(char ch) {
     return isspace(ch)
         // Check if the string contains the char, if found turns it to "!= NULL" meaning true for
         // the bool.
-        || (ch != '\0' && strchr("()[],\"", ch) != NULL);
+        || (ch != '\0' && strchr("-_()[]:;,\"", ch) != NULL)||(ch >= '0' && ch <= '9');
 }
 
 // Checks if line/sentence has ended with a dot.
