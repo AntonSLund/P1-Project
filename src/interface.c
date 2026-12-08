@@ -28,7 +28,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
     while (true) {
         // printf("\nWrite text (<Enter> when finished)\n> ");
 
-        printf("\nWrite text (<Enter> to continue)\n\n> ");
+        printf("\nWrite text (<Enter> to continue)\n\n");
         for (int i = 0; i < amount_of_words; i++) {
             printf("%s ", user_input_array[i]);
         }
@@ -201,15 +201,4 @@ static char *duplicate_string(const char *str) {
     char *allocated_str = malloc((strlen(str) + 1) * sizeof(char));
     strcpy(allocated_str, str);
     return allocated_str;
-}
-
-void test_interface(void) {
-    // When we speak of free software, we are referring to freedom, not price.
-
-    Bigram bigrams[] = {
-        { "of", "this", 2 },
-        { "of", "that", 3 },
-        { "this", "of", 2 },
-    };
-    int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
 }
