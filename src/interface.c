@@ -143,20 +143,3 @@ static int read_integer_from_stdin(int new_word_count) {
     return value;
 }
 
-// Failsafe for command line, used to only read chars.
-// Array is used for scan. Standard scan in c without it would not skip previous input error when trying again.
-/*static char read_yn_char_from_stdin(void) {
-    char value;
-    while (true)  {
-        printf("> ");
-        char line[64];
-        fgets(line, 63, stdin);
-
-        if (sscanf(line, " %c", &value) == 1)
-            break;
-
-        printf("Invalid input\n");
-    }
-
-    return value;
-}*/
