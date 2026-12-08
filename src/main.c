@@ -28,6 +28,7 @@ int main(int argc, char *argv[]) {
         test_tokenization();
         test_bigrams();
         test_inference();
+        test_interface();
         test_collections();
         printf("All tests passed!\n");
         return EXIT_SUCCESS;
@@ -61,7 +62,14 @@ int main(int argc, char *argv[]) {
     if (args.train_only_then_exit)
         goto leave_with_cleanup;
 
-    interface_run(bigrams, bigrams_count);
+    Interface interface = {
+        .bigrams = bigrams,
+        .bigrams_count = bigrams_count,
+        .input_pipe = stdin,
+        .output_pipe = stdout,
+    };
+
+    interface_run(&interface);
 
 leave_with_cleanup:
     free(bigrams);

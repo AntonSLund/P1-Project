@@ -9,59 +9,60 @@
 #define MIN(A, B) ((A) <= (B) ? (A) : (B))
 
 static int generate_text(
-    Bigram bigrams[],
-    int bigrams_count,
-    const char *last_word,
-    const char *new_words[],
-    int new_words_cap);
+    Interface *interface, const char *last_word, const char *new_words[], int new_words_cap);
 static void prompt_post_generation_command(
-    int *save_count, bool *save_all, bool *regenerate_text, bool *quit);
-static int read_command_line(char line[], int line_cap, const char *prompt);
+    Interface *interface, int *save_count, bool *save_all, bool *regenerate_text, bool *quit);
+static int read_command_line(
+    char line[], int line_cap, const char *prompt, FILE *input_pipe, FILE *output_pipe);
 static char *duplicate_string(const char *str);
 
-void interface_run(Bigram bigrams[], int bigrams_count) {
+void interface_run(Interface *interface) {
+    FILE *out = interface->output_pipe;
+
     // Expect at least 64 words on every run.
     int user_input_cap = 64;
     char **user_input_array = malloc(sizeof(char *) * user_input_cap);
     int amount_of_words = 0;
 
     while (true) {
-        printf("\nWrite text (<Enter> to continue)\n\n> ");
+        fprintf(out, "\nWrite text (<Enter> to continue)\n\n> ");
         for (int i = 0; i < amount_of_words; i++) {
-            printf("%s ", user_input_array[i]);
+            fprintf(out, "%s ", user_input_array[i]);
         }
-        read_words_from_file(&user_input_array, &user_input_cap, &amount_of_words, stdin, true);
+        read_words_from_file(
+            &user_input_array, &user_input_cap, &amount_of_words, interface->input_pipe, true);
 
         bool quit = false;
         while (true) {
             const char *new_words[100];
             int new_word_count = generate_text(
-                bigrams,
-                bigrams_count,
+                interface,
                 user_input_array[amount_of_words - 1],
                 new_words,
                 sizeof(new_words) / sizeof(new_words[0]));
 
-            printf("\n");
+            fprintf(out, "\n");
             if (amount_of_words > 3) {
-                printf("...");
+                fprintf(out, "...");
             }
             for (int i = 0; i < MIN(3, amount_of_words); ++i) {
-                printf("%s ", user_input_array[MAX(0, amount_of_words - 3) + i]);
+                fprintf(out, "%s ", user_input_array[MAX(0, amount_of_words - 3) + i]);
             }
-            printf("+");
+            fprintf(out, "+");
             for (int i = 0; i < new_word_count; ++i) {
-                printf(" %s", new_words[i]);
+                fprintf(out, " %s", new_words[i]);
             }
-            printf("\n\n");
+            fprintf(out, "\n\n");
 
-            printf(
+            fprintf(
+                out,
                 "Count of generated words to save (integer) "
                 "/ Save all (a) / Regenerate (r) / Quit (q)?\n");
             int save_count;
             bool save_all = false;
             bool regenerate_text = false;
-            prompt_post_generation_command(&save_count, &save_all, &regenerate_text, &quit);
+            prompt_post_generation_command(
+                interface, &save_count, &save_all, &regenerate_text, &quit);
 
             if (regenerate_text) {
                 continue;
@@ -97,11 +98,11 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
         }
     }
 
-    printf("--- Final text ---\n");
+    fprintf(out, "--- Final text ---\n");
     for (int i = 0; i < amount_of_words; i++) {
-        printf("%s ", user_input_array[i]);
+        fprintf(out, "%s ", user_input_array[i]);
     }
-    printf("\n------------------\n");
+    fprintf(out, "\n------------------\n");
 
     for (int i = 0; i < amount_of_words; i++) {
         free(user_input_array[i]);
@@ -110,17 +111,14 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
 }
 
 static int generate_text(
-    Bigram bigrams[],
-    int bigrams_count,
-    const char *last_word,
-    const char *new_words[],
-    int new_words_cap) {
+    Interface *interface, const char *last_word, const char *new_words[], int new_words_cap) {
 
     int new_word_count = 0;
 
     while (new_word_count < new_words_cap) {
 
-        new_words[new_word_count] = bigrams_predict(bigrams, bigrams_count, last_word);
+        new_words[new_word_count] = bigrams_predict(
+            interface->bigrams, interface->bigrams_count, last_word);
         last_word = new_words[new_word_count];
         new_word_count += 1;
 
@@ -131,13 +129,19 @@ static int generate_text(
     return new_word_count;
 }
 
+/// Asks user how many words to save, or to save all, regenerate, or quit.
 static void prompt_post_generation_command(
-    int *save_count, bool *save_all, bool *regenerate_text, bool *quit) {
+    Interface *interface, int *save_count, bool *save_all, bool *regenerate_text, bool *quit) {
     while (true) {
         char line[100];
-        int line_len = read_command_line(line, sizeof(line) / sizeof(line[0]), "? ");
+        int line_len = read_command_line(
+            line,
+            sizeof(line) / sizeof(line[0]),
+            "? ",
+            interface->input_pipe,
+            interface->output_pipe);
         if (line_len == 0) {
-            printf("Error occured.\n");
+            fprintf(interface->output_pipe, "Error occured.\n");
             exit(EXIT_FAILURE);
         }
 
@@ -151,7 +155,7 @@ static void prompt_post_generation_command(
             *quit = true;
             break;
         } else if (sscanf(line, " %d", save_count) != 1) {
-            printf("Invalid input: malformed integer.\n");
+            fprintf(interface->output_pipe, "Invalid input: malformed integer.\n");
             continue;
         }
 
@@ -164,13 +168,14 @@ static void prompt_post_generation_command(
 // Valid means the line is non-empty and shorter than `line_cap`.
 //
 // Returns the count in characters written to `line`, or 0 on error/EOF.
-static int read_command_line(char line[], int line_cap, const char *prompt) {
+static int read_command_line(
+    char line[], int line_cap, const char *prompt, FILE *input_pipe, FILE *output_pipe) {
     while (true) {
         if (feof(stdin))
             return 0;
-        printf("%s", prompt);
+        fprintf(output_pipe, "%s", prompt);
         // Reads at most `count - 1` characters, see docs.
-        fgets(line, line_cap, stdin);
+        fgets(line, line_cap, input_pipe);
         int len = strlen(line);
         // Empty line is an error.
         if (len == 0 || line[0] == '\n') {
@@ -178,11 +183,11 @@ static int read_command_line(char line[], int line_cap, const char *prompt) {
         }
         if (line[len - 1] != '\n') {
             // Line without '\n' means input was too long, which is invalid.
-            printf("Invalid input: line too long.\n");
+            fprintf(output_pipe, "Invalid input: line too long.\n");
 
             // Skip until EOF or after next newline before trying again.
             int ch;
-            while ((ch = fgetc(stdin)) != EOF && ch != '\n')
+            while ((ch = fgetc(input_pipe)) != EOF && ch != '\n')
                 ;
         }
         return len;
@@ -199,4 +204,52 @@ static char *duplicate_string(const char *str) {
     char *allocated_str = malloc((strlen(str) + 1) * sizeof(char));
     strcpy(allocated_str, str);
     return allocated_str;
+}
+
+void test_interface(void) {
+    Bigram bigrams[] = {
+        { "when", "we", 1 },
+        { "we", "speak", 1 },
+        { "speak", "of", 1 },
+        { "of", "free", 1 },
+        { "free", "software", 1 },
+        { "software", "we", 1 },
+        { "we", "are", 1 },
+        { "are", "referring", 1 },
+        { "referring", "to", 1 },
+        { "to", "freedom", 1 },
+        { "freedom", "not", 1 },
+        { "not", "price", 1 },
+        { "price", ".", 1 },
+    };
+    int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
+
+    FILE *input = tmpfile();
+    FILE *output = tmpfile();
+
+    fputs("speak of free\n2\n\nq\n", input);
+    rewind(input);
+
+    Interface interface = { bigrams, bigrams_count, input, output };
+
+    interface_run(&interface);
+
+    rewind(output);
+    char text[10000];
+    fread(text, 1, 10000, output);
+
+    char *final_text = strstr(text, "--- Final text ---") + 19;
+    char *final_text_end = strstr(final_text, "------------------") - 1;
+    *final_text_end = '\0';
+
+    char *v = strtok(final_text, " ");
+    int words_count = 1;
+    while ((v = strtok(NULL, " "))) {
+        words_count += 1;
+    }
+
+    assert(words_count == 5);
+
+    fclose(input);
+    fclose(output);
 }

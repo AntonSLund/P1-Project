@@ -58,14 +58,25 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
 
 // Interface
 
+typedef struct {
+    /// Array of bigrams
+    Bigram *bigrams;
+    /// Count of bigrams in `bigrams`
+    int bigrams_count;
+    /// File/pipe to read user input from (e.g. stdin)
+    FILE *input_pipe;
+    /// File/pipe to print output to (e.g. stdout)
+    FILE *output_pipe;
+} Interface;
+
 /// Starts user-interface loop.
 ///
-/// @param bigrams Array of bigrams
-/// @param bigrams_count Count of bigrams in `bigrams`
-void interface_run(Bigram bigrams[], int bigrams_count);
+/// @param interface Initialized `Interface` object
+void interface_run(Interface *interface);
 
 void test_tokenization(void);
 void test_bigrams(void);
 void test_inference(void);
+void test_interface(void);
 
 #endif
