@@ -80,7 +80,7 @@ void interface_run(Bigram bigrams[], int bigrams_count) {
             printf("\n");
             printf("\nNew ");
 
-            if (user_input_array[amount_of_words][0] == '.') {
+            if (user_input_array[amount_of_words - 1][0] == '.') {
                 break;
             }
         }
