@@ -14,7 +14,6 @@ static int generate_text(
     int amount_of_words,
     const char* new_words[]);
 static int read_integer_from_stdin(int new_word_count);
-static char read_yn_char_from_stdin(void);
 
 void interface_run(Bigram bigrams[], int bigrams_count) {
     int generative_count = 0;
