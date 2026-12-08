@@ -1,5 +1,6 @@
 #include "collections.h"
 #include "p1.h"
+#include <assert.h>
 #include <errno.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -17,6 +18,7 @@ typedef struct {
 } Args;
 
 static Args parse_args(int argc, char *argv[]);
+void test_integration(char *exec_name);
 
 int main(int argc, char *argv[]) {
     printf("Writing Assistant (%s)\n", GIT_HASH);
@@ -30,6 +32,7 @@ int main(int argc, char *argv[]) {
         test_inference();
         test_interface();
         test_collections();
+        test_integration(argv[0]);
         printf("All tests passed!\n");
         return EXIT_SUCCESS;
     }
@@ -115,3 +118,113 @@ static Args parse_args(int argc, char *argv[]) {
 
     return args;
 }
+
+// Below is an integration test for the entire program.
+// The test is only implemented for Linux. On Windows, `test_integration()` is an empty function.
+#ifdef __unix__
+// This test runs the entire program by starting a childprocess using that calls the program itself,
+// using `fork()` and `execve()`. It then writes input and captures the output of the running
+// program, using duplicated pipes for stdin and stdout with `pipe()`, `dup2()`, `read()` and
+// `write()`. The test uses a temporary file as training data using `mkstemp()`.
+//
+// The implementation is really technical and should not be considered part of the project.
+#include <sys/types.h>
+#include <unistd.h>
+
+void test_integration(char *exec_name) {
+
+    const char *data_text
+        = "To protect your rights, we need to make restrictions that forbid"
+          "anyone to deny you these rights or to ask you to surrender the rights.\n\n"
+          "These restrictions translate to certain responsibilities for you if you"
+          "distribute copies of the software, or if you modify it.\n";
+
+    const char *input_text
+        = "to protect your\n"
+          "1\n"
+          "we need to make\n"
+          "r\n"
+          "0\n"
+          "\n"
+          "1\n"
+          "happen.\n"
+          "q\n";
+
+    // Make a temporary file.
+    char data_filename[100] = "/tmp/data.txt.XXXXXX";
+    int data_file = mkstemp(data_filename);
+    assert(data_file);
+
+    // Write data text to file.
+    write(data_file, data_text, strlen(data_text));
+    close(data_file);
+
+    // Create pipes for stdin and stdout.
+    int child_in[2];
+    if (pipe(child_in) < 0)
+        assert(false);
+    int child_out[2];
+    if (pipe(child_out) < 0)
+        assert(false);
+
+    // Fork process. Both parent and child process will appear to proceed from this exact point, but
+    // `pid` will be 0 for the child process, and >0 for the parent process. By checking `pid` we
+    // can make the child do one thing and the parent another.
+    pid_t pid = fork();
+    if (pid < 0)
+        assert(false);
+
+    if (pid == 0) {
+        // We are in the child process.
+
+        // Redirect stdin and stdout to our pipes.
+        if (dup2(child_in[0], STDIN_FILENO) == -1)
+            assert(false);
+        if (dup2(child_out[1], STDOUT_FILENO) == -1)
+            assert(false);
+
+        // Close child's end of the pipes. Only parent uses the pipes directly. Child uses the
+        // redirected stdin and stdout.
+        close(child_in[0]);
+        close(child_in[1]);
+        close(child_out[0]);
+        close(child_out[1]);
+
+        // Replace this process with `p1 <data_filename>`, starting the program for the test.
+        execve(exec_name, (char *const[]) { exec_name, data_filename, NULL }, NULL);
+        assert(false); // Never return.
+    }
+    // We are in the parent process.
+
+    // Close stdin for reading, and stdout for writing. They're unused.
+    close(child_in[0]);
+    close(child_out[1]);
+
+    // Write input text to child's stdin.
+    write(child_in[1], input_text, strlen(input_text));
+
+    // Read child's stdout to buffer.
+    char *out_text = calloc(2000, 1);
+    ssize_t bytes_read = read(child_out[0], out_text, 2000);
+    assert(bytes_read > 0 && bytes_read < 2000);
+
+    // Find final text outputted by interface.
+    char *final_text = strstr(out_text, "--- Final text ---") + 19;
+    char *final_text_end = strstr(final_text, "------------------") - 1;
+    *final_text_end = '\0';
+
+    // Check that final text contains various user inputted and generated words.
+    assert(strstr(final_text, "protect"));
+    assert(strstr(final_text, "rights"));
+    assert(strstr(final_text, "to make"));
+
+    free(out_text);
+    close(child_in[1]);
+    close(child_out[0]);
+}
+#else
+void test_integration(char *exec_name) {
+    (void)exec_name;
+    assert(true);
+}
+#endif
