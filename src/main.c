@@ -48,8 +48,10 @@ int main(int argc, char *argv[]) {
             "Error: Could not open file \"%s\": %s\n", args.train_data_filename, strerror(errno));
         return EXIT_FAILURE;
     }
+    clock_t begin = clock( );
     read_words_from_file(&words, &words_cap, &words_count, file, false);
-    printf("Read %d words\n", words_count);
+    clock_t end = clock( );
+    printf("Read %d words in %ld ms\n", words_count, (end-begin)/(CLOCKS_PER_SEC/1000));
 
     fclose(file);
 
@@ -57,8 +59,10 @@ int main(int argc, char *argv[]) {
     //`words_cap` is beyond good enough.
     int bigrams_cap = words_count;
     Bigram *bigrams = malloc(sizeof(Bigram) * bigrams_cap);
+    begin = clock( );
     int bigrams_count = count_bigrams(bigrams, bigrams_cap, words, words_count);
-    printf("Counted %d unique bigrams\n", bigrams_count);
+    end = clock( );
+    printf("Counted %d unique bigrams in %ld ms\n",bigrams_count, (end-begin)/(CLOCKS_PER_SEC/1000));
 
     bigrams_sort(bigrams, bigrams_count);
 
