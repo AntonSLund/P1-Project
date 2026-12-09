@@ -4,6 +4,8 @@
 
 #include "p1.h"
 
+static const char *pick_from_unknown(Bigram bigrams[], int bigrams_count);
+
 const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *word0) {
 
     int begin_index = 0;
@@ -15,7 +17,7 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
 
     if (begin_index == bigrams_count) {
         // No bigram found
-        return NULL;
+        return pick_from_unknown(bigrams, bigrams_count);
     }
 
     int end_index = begin_index;
@@ -30,6 +32,7 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
         occurrences += bigrams[i].occurrences;
     }
 
+    assert(occurrences < RAND_MAX);
     int omega = rand() % occurrences;
     int index = begin_index;
 
@@ -43,6 +46,26 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
     return bigrams[index].word1;
 }
 
+static const char *pick_from_unknown(Bigram bigrams[], int bigrams_count) {
+    // TODO: Memorize the value. It never changes.
+    int total_occurences = 0;
+    for (int i = 1; i < bigrams_count; ++i)
+        total_occurences += bigrams[i].occurrences;
+
+    assert(total_occurences < RAND_MAX);
+    int omega = rand() % total_occurences;
+
+    int index = 0;
+    for (; index < bigrams_count; ++index) {
+        if (omega <= bigrams[index].occurrences) {
+            break;
+        }
+        omega -= bigrams[index].occurrences;
+    }
+
+    return bigrams[index].word0;
+}
+
 void test_inference(void) {
 
     Bigram bigrams[] = {
@@ -53,10 +76,8 @@ void test_inference(void) {
     int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
 
     const char *word = bigrams_predict(bigrams, bigrams_count, "of");
-
     assert(word && (strcmp(word, "this") == 0 || strcmp(word, "that") == 0));
 
     word = bigrams_predict(bigrams, bigrams_count, "whenceforth");
-
-    assert(!word);
+    assert(word); // Should pick from unknown
 }
