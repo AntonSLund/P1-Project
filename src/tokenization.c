@@ -64,16 +64,16 @@ static int read_words(char *words[], int words_cap, FILE *file, bool catch_newli
 static int grab_word(char word[], int *current_char, FILE *file, bool catch_newline) {
     int word_length = 0;
 
+    // Skips character if whitespace is true.
+    while (whitespace(*current_char) || (!catch_newline && *current_char == '\n')) {
+        *current_char = fgetc(file);
+    }
+
     // if input is from main, bool is false, if from interface bool true and ends
-    if (*current_char == '\n' && catch_newline == true) {
+    if (*current_char == '\n' && catch_newline) {
         word[word_length] = *current_char;
         word_length++;
         return word_length;
-    }
-
-    // Skips character if whitespace is true.
-    while (whitespace(*current_char)) {
-        *current_char = fgetc(file);
     }
 
     // Uses sentence_ender to check if line/sentence is ended, while loop runs if multiple dots in a
@@ -89,7 +89,8 @@ static int grab_word(char word[], int *current_char, FILE *file, bool catch_newl
     }
 
     // Saves characters in the "word" array, done after all the above = only letters are saved.
-    while (*current_char != EOF && !sentence_ender(*current_char) && !whitespace(*current_char)) {
+    while (*current_char != EOF && !sentence_ender(*current_char) && !whitespace(*current_char) && *current_char != '\n') {
+
         // Uses tolower to normalize (makes sure the same word is stored as the same token,
         // capitalization messes with it).
         word[word_length] = tolower(*current_char);
@@ -104,10 +105,11 @@ static int grab_word(char word[], int *current_char, FILE *file, bool catch_newl
 
 // Checks if char is whitespace/needs to be skipped.
 static bool whitespace(char ch) {
-    return isspace(ch)
+    return (isspace(ch) && ch != '\n')
         // Check if the string contains the char, if found turns it to "!= NULL" meaning true for
         // the bool.
-        || (ch != '\0' && strchr("-_()[]:;,\"", ch) != NULL)||(ch >= '0' && ch <= '9');
+        || (ch != '\0' && strchr("-_()[]:;,\"", ch) != NULL)
+        || (ch >= '0' && ch <= '9');
 }
 
 // Checks if line/sentence has ended with a dot.
