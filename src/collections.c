@@ -7,6 +7,7 @@
 #define MAX(A, B) ((A) >= (B) ? (A) : (B))
 
 struct BNode {
+    BNode *parent;
     // Allow access both as left/right, and as array.
     //
     // NOTE: The union allows that the memory can be accessed either through
@@ -95,43 +96,45 @@ static void free_node_rec(BNode *n) {
     free(n);
 }
 
-static int insert_node_rec(BTree *b, BNode **node_ptr, const void *key, const void *value);
+static int insert_node_rec(
+    BTree *b, BNode **node_ptr, BNode *parent, const void *key, const void *value);
 static BNode *rotate_subtree(BNode *a, BNodeDirection dir);
-static BNode *allocate_node_at_ptr(BTree *b, const void *key, const void *value);
+static BNode *allocate_node_at_ptr(BTree *b, BNode *parent, const void *key, const void *value);
 
 void btree_set(BTree *b, const void *key, const void *value) {
-    insert_node_rec(b, &b->root, key, value);
+    insert_node_rec(b, &b->root, NULL, key, value);
 }
 
-static int insert_node_rec(BTree *b, BNode **node_ptr, const void *key, const void *value) {
+static int insert_node_rec(
+    BTree *b, BNode **node_ptr, BNode *parent, const void *key, const void *value) {
 
     if (!*node_ptr) {
-        *node_ptr = allocate_node_at_ptr(b, key, value);
+        *node_ptr = allocate_node_at_ptr(b, parent, key, value);
         return 0;
     }
-    BNode *a = *node_ptr;
+    BNode *n = *node_ptr;
 
-    int cmp = b->cmp_fn(key, a->key);
+    int cmp = b->cmp_fn(key, n->key);
 
     if (cmp == 0) {
         if (b->value_size > 0) {
-            memcpy(a->value, value, b->value_size);
+            memcpy(n->value, value, b->value_size);
         }
-        return node_height(a);
+        return node_height(n);
     }
 
     if (cmp < 0) {
-        a->height_left = insert_node_rec(b, &a->left, key, value) + 1;
+        n->height_left = insert_node_rec(b, &n->left, n, key, value) + 1;
     } else {
-        a->height_right = insert_node_rec(b, &a->right, key, value) + 1;
+        n->height_right = insert_node_rec(b, &n->right, n, key, value) + 1;
     }
 
-    int height_diff = a->height_left - a->height_right;
+    int height_diff = n->height_left - n->height_right;
     if (abs(height_diff) < 2) {
-        return node_height(a);
+        return node_height(n);
     }
 
-    *node_ptr = rotate_subtree(a, height_diff < 0 ? BNode_Right : BNode_Left);
+    *node_ptr = rotate_subtree(n, height_diff < 0 ? BNode_Right : BNode_Left);
     return node_height(*node_ptr);
 }
 
@@ -161,6 +164,10 @@ static BNode *rotate_subtree(BNode *a, BNodeDirection dir) {
         a->children[dir] = NULL;
         b->children[1 - dir] = NULL;
 
+        c->parent = a->parent;
+        b->parent = c;
+        a->parent = c;
+
         a->heights[dir] = 0;
         b->heights[1 - dir] = 0;
         c->heights[dir] = 1;
@@ -181,16 +188,21 @@ static BNode *rotate_subtree(BNode *a, BNodeDirection dir) {
     a->children[dir] = b->children[1 - dir];
     b->children[1 - dir] = a;
 
+    b->parent = a->parent;
+    a->parent = b;
+    if (a->left)
+        a->left->parent = a;
+
     a->heights[dir] = a->children[dir] ? node_height(a->children[dir]) + 1 : 0;
     b->heights[1 - dir] = node_height(a) + 1;
 
     return b;
 }
 
-static BNode *allocate_node_at_ptr(BTree *b, const void *key, const void *value) {
+static BNode *allocate_node_at_ptr(BTree *b, BNode *parent, const void *key, const void *value) {
 
     BNode *n = malloc(sizeof(BNode) + b->key_size);
-    *n = (BNode) { 0 }; // Null-initialized members.
+    *n = (BNode) { .parent = parent }; // Null-initialized members.
     memcpy(n->key, key, b->key_size);
 
     if (b->value_size > 0) {
