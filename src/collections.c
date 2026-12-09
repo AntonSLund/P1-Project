@@ -29,6 +29,9 @@ struct BNode {
         BNode *children[2];
     };
     void *value;
+    // The union values are stored the same place this is simply done,
+    // so the height_left can be used in code for us to better understand.
+    // The array is there for easier use in the algorithm. ,..,..,.,.
     union {
         struct {
             int height_left, height_right;
@@ -61,6 +64,7 @@ typedef enum {
     BNode_Right = 1,
 } BNodeDirection;
 
+// used to find height of the tree
 static int node_height(const BNode *n) {
     return MAX(n->height_left, n->height_right);
 }
@@ -232,6 +236,31 @@ static int int_cmp(const void *a, const void *b) {
     return *(int *)a - *(int *)b;
 }
 
+/*bool btree_next(BTreeIter *iter) {
+    BNode* b_place = iter->b->root;
+    while (true) {
+        if (b_place->left != NULL) {
+            b_place = b_place->left;
+        }
+        if (b_place->left == NULL) {
+            iter->node = b_place;
+            iter->value = b_place->value;
+            iter->key = b_place->key;
+            break;
+        }
+    }
+
+    return true;
+}
+
+void btree_iter_init(BTree *b, BTreeIter *iter) {
+    iter->parents = ;
+}
+
+void btree_iter_destroy(BTreeIter *iter) {
+
+}
+*/
 void test_collections(void) {
     {
         // Test with int as key and value.
@@ -270,7 +299,8 @@ void test_collections(void) {
         btree_destroy(b);
     }
 
-    /*{
+   /*
+    {
         BTree btree, *b = &btree;
         btree_init(b, sizeof(int), int_cmp, sizeof(int));
 
