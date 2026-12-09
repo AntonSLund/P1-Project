@@ -1,47 +1,62 @@
+#include "collections.h"
 #include "p1.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
 
-static Bigram *existing_bigram(
-    Bigram bigrams[], int bigrams_count, const char *word0, const char *word1);
+typedef struct {
+    const char *word0;
+    const char *word1;
+} BigramKey;
+
+static int bigram_key_cmp(const void *va, const void *vb);
 
 int count_bigrams(Bigram bigrams[], int bigrams_cap, char *words[], int words_count) {
-    int bigrams_count = 0;
+
+    BTree tree;
+    btree_init(&tree, sizeof(BigramKey), bigram_key_cmp, sizeof(int));
 
     for (int i = 1; i < words_count; i++) {
         const char *word0 = words[i - 1];
         const char *word1 = words[i];
         assert(word0 && word1);
+        BigramKey key = { word0, word1 };
 
-        Bigram *existing = existing_bigram(bigrams, bigrams_count, word0, word1);
-
+        int *existing = btree_get(&tree, &key);
         if (existing) {
-            existing->occurrences += 1;
+            *existing += 1;
             continue;
         }
 
+        btree_set(&tree, &key, &(int[]) { 1 });
+    }
+
+    int bigrams_count = 0;
+
+    BTreeIter iter = { 0 };
+    while (btree_next(&tree, &iter)) {
         assert(bigrams_count < bigrams_cap);
+        const BigramKey *key = iter.key;
 
         bigrams[bigrams_count] = (Bigram) {
-            .word0 = word0,
-            .word1 = word1,
-            .occurrences = 1,
+            .word0 = key->word0,
+            .word1 = key->word1,
+            .occurrences = *(int *)iter.value,
         };
         bigrams_count += 1;
     }
 
+    btree_destroy(&tree);
+
     return bigrams_count;
 }
 
-static Bigram *existing_bigram(
-    Bigram bigrams[], int bigrams_count, const char *word0, const char *word1) {
-    for (int i = 0; i < bigrams_count; i++) {
-        if (strcmp(word0, bigrams[i].word0) == 0 && strcmp(word1, bigrams[i].word1) == 0) {
-            return &bigrams[i];
-        }
-    }
-    return NULL;
+static int bigram_key_cmp(const void *va, const void *vb) {
+    const BigramKey *a = va, *b = vb;
+    int word0_cmp = strcmp(a->word0, b->word0);
+    if (word0_cmp != 0)
+        return word0_cmp;
+    return strcmp(a->word1, b->word1);
 }
 
 static int bigram_words_cmp(const void *va, const void *vb);
