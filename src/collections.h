@@ -105,13 +105,40 @@ void *btree_get(BTree *b, const void *key);
 /// @returns `true` if key exists, and `false` otherwise.
 bool btree_has(BTree *b, const void *key);
 
+/// BTree Iterator
+///
+/// Iterate over all key/value entries in the search tree. Iteration happens in sorted order
+/// according to the `cmp_fn` function passed to `btree_init()`.
+///
+/// Use `btree_next()` to iterate each entry. Zero-initialize a persistent `BTreeIter` object. Call
+/// `btree_next()` with the `BTreeIter` object passed by-reference for each entry. `btree_next()`
+/// will return `true` for every entry and `false` when there are no more entries to read. After
+/// every call to `btree_next()` that returns `true`, the `key` and `value` fields will contain the
+/// corresponding key and value of the entry.
+///
+/// Example:
+/// ```c
+/// BTree btree = ...;
+/// BTreeIter iter = { 0 }; // Zero-initialized.
+/// while (btree_next(&btree, &iter))
+///     print_key_val(iter.key, iter.val);
+/// ```
 typedef struct {
+    /// Private field
     BNode *node;
+    /// Readonly key of current entry
     const void *key;
+    /// Value of current entry
     void *value;
-    // ...
 } BTreeIter;
 
+/// Find next entry in iterator
+///
+/// Uses a `BTreeIter` object to iterate each entry in `b` in order.
+///
+/// @param b `BTree` object with entries to iterate
+/// @param iter `BTreeIter` passed by-reference
+/// @returns `true` for each entry, `false` when there are no more entries
 bool btree_next(BTree *b, BTreeIter *iter);
 
 void test_collections(void);
