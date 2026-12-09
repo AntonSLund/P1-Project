@@ -105,6 +105,15 @@ void *btree_get(BTree *b, const void *key);
 /// @returns `true` if key exists, and `false` otherwise.
 bool btree_has(BTree *b, const void *key);
 
+typedef struct {
+    BNode *node;
+    const void *key;
+    const void *value;
+    // ...
+} BTreeIter;
+
+bool btree_next(BTreeIter *iter);
+
 void test_collections(void);
 
 #endif

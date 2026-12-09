@@ -269,4 +269,26 @@ void test_collections(void) {
 
         btree_destroy(b);
     }
+
+    /*{
+        BTree btree, *b = &btree;
+        btree_init(b, sizeof(int), int_cmp, sizeof(int));
+
+        btree_set(b, &(int[]) { 11 }, &(int[]) { 1 });
+        btree_set(b, &(int[]) { 33 }, &(int[]) { 2 });
+        btree_set(b, &(int[]) { 22 }, &(int[]) { 3 });
+
+        BTreeIter iter = { 0 };
+
+        bool found = btree_next(&iter);
+        assert(found && *(int *)iter.key == 11 && *(int *)iter.value == 1);
+
+        found = btree_next(&iter);
+        assert(found && *(int *)iter.key == 22 && *(int *)iter.value == 3);
+
+        found = btree_next(&iter);
+        assert(found && *(int *)iter.key == 33 && *(int *)iter.value == 2);
+
+        btree_destroy(b);
+    }*/
 }
