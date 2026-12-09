@@ -248,31 +248,34 @@ static int int_cmp(const void *a, const void *b) {
     return *(int *)a - *(int *)b;
 }
 
-/*bool btree_next(BTreeIter *iter) {
-    BNode* b_place = iter->b->root;
-    while (true) {
-        if (b_place->left != NULL) {
-            b_place = b_place->left;
-        }
-        if (b_place->left == NULL) {
-            iter->node = b_place;
-            iter->value = b_place->value;
-            iter->key = b_place->key;
-            break;
-        }
+bool btree_next(BTree *b, BTreeIter *iter) {
+    BNode *n = iter->node;
+    if (!n) {
+        n = b->root;
+        while (n->left)
+            n = n->left;
+        goto leave_found;
     }
+    if (n->right) {
+        n = n->right;
+        while (n->left)
+            n = n->left;
+        goto leave_found;
+    }
+    while (n->parent && n->parent->right == n)
+        n = n->parent;
 
+    if (!n->parent)
+        return false;
+
+    n = n->parent;
+leave_found:
+    iter->node = n;
+    iter->value = n->value;
+    iter->key = n->key;
     return true;
 }
 
-void btree_iter_init(BTree *b, BTreeIter *iter) {
-    iter->parents = ;
-}
-
-void btree_iter_destroy(BTreeIter *iter) {
-
-}
-*/
 void test_collections(void) {
     {
         // Test with int as key and value.
@@ -311,7 +314,6 @@ void test_collections(void) {
         btree_destroy(b);
     }
 
-   /*
     {
         BTree btree, *b = &btree;
         btree_init(b, sizeof(int), int_cmp, sizeof(int));
@@ -320,20 +322,46 @@ void test_collections(void) {
         btree_set(b, &(int[]) { 33 }, &(int[]) { 2 });
         btree_set(b, &(int[]) { 22 }, &(int[]) { 3 });
 
+        //    22
+        //   /  \.
+        //  11  33
+
         BTreeIter iter = { 0 };
 
-        bool found = btree_next(&iter);
+        bool found = btree_next(b, &iter);
         assert(found && *(int *)iter.key == 11 && *(int *)iter.value == 1);
 
-        found = btree_next(&iter);
+        found = btree_next(b, &iter);
         assert(found && *(int *)iter.key == 22 && *(int *)iter.value == 3);
 
-        found = btree_next(&iter);
+        found = btree_next(b, &iter);
         assert(found && *(int *)iter.key == 33 && *(int *)iter.value == 2);
 
-        found = btree_next(&iter);
+        found = btree_next(b, &iter);
         assert(!found);
 
         btree_destroy(b);
-    }*/
+    }
+
+    {
+        BTree btree, *b = &btree;
+        btree_init(b, sizeof(int), int_cmp, sizeof(int));
+
+        int keys[] = { 3, 9, 7, 2, 6, 4, 8, 5 };
+        int keys_sorted[] = { 2, 3, 4, 5, 6, 7, 8, 9 };
+        int keys_count = sizeof(keys) / sizeof(keys[0]);
+
+        for (int i = 0; i < keys_count; ++i)
+            btree_set(b, &keys[i], &i);
+
+        BTreeIter iter = { 0 };
+
+        int idx = 0;
+        while (btree_next(b, &iter)) {
+            assert(*(int *)iter.key == keys_sorted[idx]);
+            idx += 1;
+        }
+
+        btree_destroy(b);
+    }
 }

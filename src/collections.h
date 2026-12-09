@@ -108,18 +108,11 @@ bool btree_has(BTree *b, const void *key);
 typedef struct {
     BNode *node;
     const void *key;
-    const void *value;
-    BNode **parents;
-    int parents_count;
-    BTree *b;
+    void *value;
     // ...
 } BTreeIter;
 
-void btree_iter_init(BTree *b, BTreeIter *iter);
-
-void btree_iter_destroy(BTreeIter *iter);
-
-bool btree_next(BTreeIter *iter);
+bool btree_next(BTree *b, BTreeIter *iter);
 
 void test_collections(void);
 
