@@ -208,9 +208,10 @@ void test_integration(char *exec_name) {
     write(child_in[1], input_text, strlen(input_text));
 
     // Read child's stdout to buffer.
-    char *out_text = calloc(2000, 1);
-    ssize_t bytes_read = read(child_out[0], out_text, 2000);
-    assert(bytes_read > 0 && bytes_read < 2000);
+    int out_text_cap = 3000;
+    char *out_text = calloc(out_text_cap, 1);
+    ssize_t bytes_read = read(child_out[0], out_text, out_text_cap);
+    assert(bytes_read > 0 && bytes_read < out_text_cap);
 
     // Find final text outputted by interface.
     char *final_text = strstr(out_text, "--- Final text ---") + 19;
