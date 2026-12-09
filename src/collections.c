@@ -289,6 +289,9 @@ void test_collections(void) {
         found = btree_next(&iter);
         assert(found && *(int *)iter.key == 33 && *(int *)iter.value == 2);
 
+        found = btree_next(&iter);
+        assert(!found);
+
         btree_destroy(b);
     }*/
 }
