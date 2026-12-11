@@ -15,6 +15,7 @@ static void prompt_post_generation_command(
 static int read_command_line(
     char line[], int line_cap, const char *prompt, FILE *input_pipe, FILE *output_pipe);
 static char *duplicate_string(const char *str);
+static void print_array(const char **word_array, int amount_of_words, FILE *output_pipe, bool less_than_3);
 
 void interface_run(Interface *interface) {
     FILE *out = interface->output_pipe;
@@ -25,10 +26,10 @@ void interface_run(Interface *interface) {
     int amount_of_words = 0;
 
     while (true) {
+        bool less_than_3;
         fprintf(out, "\nWrite text (<Enter> to continue)\n\n> ");
-        for (int i = 0; i < amount_of_words; i++) {
-            fprintf(out, "%s ", user_input_array[i]);
-        }
+        print_array((const char**)user_input_array, amount_of_words, out, false);
+
         read_words_from_file(
             &user_input_array, &user_input_cap, &amount_of_words, interface->input_pipe, true);
 
@@ -45,13 +46,11 @@ void interface_run(Interface *interface) {
             if (amount_of_words > 3) {
                 fprintf(out, "...");
             }
-            for (int i = 0; i < MIN(3, amount_of_words); ++i) {
-                fprintf(out, "%s ", user_input_array[MAX(0, amount_of_words - 3) + i]);
-            }
-            fprintf(out, "+");
-            for (int i = 0; i < new_word_count; ++i) {
-                fprintf(out, " %s", new_words[i]);
-            }
+            print_array((const char**)user_input_array, amount_of_words, out, true);
+
+            fprintf(out, " + ");
+            print_array(new_words, new_word_count, out, false);
+
             fprintf(out, "\n\n");
 
             fprintf(
@@ -99,9 +98,7 @@ void interface_run(Interface *interface) {
     }
 
     fprintf(out, "--- Final text ---\n");
-    for (int i = 0; i < amount_of_words; i++) {
-        fprintf(out, "%s ", user_input_array[i]);
-    }
+    print_array((const char**)user_input_array, amount_of_words, out, false);
     fprintf(out, "\n------------------\n");
 
     for (int i = 0; i < amount_of_words; i++) {
@@ -252,4 +249,20 @@ void test_interface(void) {
 
     fclose(input);
     fclose(output);
+}
+
+static void print_array(const char **word_array, int amount_of_words, FILE *output_pipe, bool less_than_3) {
+    if (less_than_3 == false) {
+        for (int i = 0; i < amount_of_words; ++i) {
+            if (i != 0 && strcmp(word_array[i], ".") != 0)
+                fprintf(output_pipe, " ");
+            fprintf(output_pipe, "%s", word_array[i]);
+        }
+    }else {
+        for (int i = 0; i < MIN(3, amount_of_words); ++i) {
+            if (i != 0 && strcmp(word_array[MAX(0, amount_of_words - 3) + i], ".") != 0)
+                fprintf(output_pipe, " ");
+            fprintf(output_pipe, "%s", word_array[MAX(0, amount_of_words - 3) + i]);
+        }
+    }
 }
