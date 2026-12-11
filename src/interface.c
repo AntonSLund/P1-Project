@@ -1,5 +1,6 @@
 #include "p1.h"
 #include <assert.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,13 +10,18 @@
 #define MIN(A, B) ((A) <= (B) ? (A) : (B))
 
 static int generate_text(
-    Interface *interface, const char *word0, const char *word1, const char *new_words[], int new_words_cap);
+    Interface *interface,
+    const char *word0,
+    const char *word1,
+    const char *new_words[],
+    int new_words_cap);
 static void prompt_post_generation_command(
     Interface *interface, int *save_count, bool *save_all, bool *regenerate_text, bool *quit);
 static int read_command_line(
     char line[], int line_cap, const char *prompt, FILE *input_pipe, FILE *output_pipe);
 static char *duplicate_string(const char *str);
-static void print_array(const char **word_array, int amount_of_words, FILE *output_pipe, bool less_than_3);
+static void print_array(
+    const char **word_array, int amount_of_words, FILE *output_pipe, int max_words);
 
 void interface_run(Interface *interface) {
     FILE *out = interface->output_pipe;
@@ -28,7 +34,7 @@ void interface_run(Interface *interface) {
     while (true) {
         bool less_than_3;
         fprintf(out, "\nWrite text (<Enter> to continue)\n\n> ");
-        print_array((const char**)user_input_array, amount_of_words, out, false);
+        print_array((const char **)user_input_array, amount_of_words, out, INT_MAX);
 
         read_words_from_file(
             &user_input_array, &user_input_cap, &amount_of_words, interface->input_pipe, true);
@@ -47,10 +53,10 @@ void interface_run(Interface *interface) {
             if (amount_of_words > 3) {
                 fprintf(out, "...");
             }
-            print_array((const char**)user_input_array, amount_of_words, out, true);
+            print_array((const char **)user_input_array, amount_of_words, out, 3);
 
             fprintf(out, " + ");
-            print_array(new_words, new_word_count, out, false);
+            print_array(new_words, new_word_count, out, INT_MAX);
 
             fprintf(out, "\n\n");
 
@@ -99,7 +105,7 @@ void interface_run(Interface *interface) {
     }
 
     fprintf(out, "--- Final text ---\n");
-    print_array((const char**)user_input_array, amount_of_words, out, false);
+    print_array((const char **)user_input_array, amount_of_words, out, INT_MAX);
     fprintf(out, "\n------------------\n");
 
     for (int i = 0; i < amount_of_words; i++) {
@@ -306,10 +312,10 @@ void test_interface(void) {
         char *final_text_end = strstr(final_text, "------------------") - 1;
         *final_text_end = '\0';
 
-        const char* user_text = "when we ";
-        const char* generated_text = "speak";
-        const char* user = strstr(final_text, user_text);
-        const char* generated = user + strlen(user_text);
+        const char *user_text = "when we ";
+        const char *generated_text = "speak";
+        const char *user = strstr(final_text, user_text);
+        const char *generated = user + strlen(user_text);
         assert(strncmp(generated, generated_text, strlen(generated_text)) == 0);
 
         fclose(input);
@@ -317,18 +323,15 @@ void test_interface(void) {
     }
 }
 
-static void print_array(const char **word_array, int amount_of_words, FILE *output_pipe, bool less_than_3) {
-    if (less_than_3 == false) {
-        for (int i = 0; i < amount_of_words; ++i) {
-            if (i != 0 && strcmp(word_array[i], ".") != 0)
-                fprintf(output_pipe, " ");
-            fprintf(output_pipe, "%s", word_array[i]);
-        }
-    }else {
-        for (int i = 0; i < MIN(3, amount_of_words); ++i) {
-            if (i != 0 && strcmp(word_array[MAX(0, amount_of_words - 3) + i], ".") != 0)
-                fprintf(output_pipe, " ");
-            fprintf(output_pipe, "%s", word_array[MAX(0, amount_of_words - 3) + i]);
-        }
+static void print_array(
+    const char **word_array, int amount_of_words, FILE *output_pipe, int max_words) {
+
+    for (int i = 0; i < MIN(max_words, amount_of_words); ++i) {
+        const char *word = word_array[MAX(0, amount_of_words - max_words) + i];
+
+        if (i != 0 && strcmp(word, ".") != 0)
+            fprintf(output_pipe, " ");
+        fprintf(output_pipe, "%s", word);
     }
 }
+
