@@ -25,7 +25,7 @@ void read_words_from_file(
 typedef struct {
     /// Non-owning null-terminated string, representing first word in bigram
     const char *word0;
-    /// Non-owning null-terminated string, representing first word in bigram
+    /// Non-owning null-terminated string, representing second word in bigram
     const char *word1;
     /// The count of occurrences in the training set
     int occurrences;
@@ -44,6 +44,34 @@ int count_bigrams(Bigram bigrams[], int bigrams_cap, char *words[], int words_co
 /// @param bigrams Array of bigrams
 /// @param bigrams_count Count of bigrams in `bigrams`
 void bigrams_sort(Bigram bigrams[], int bigrams_count);
+
+// Trigrams
+
+/// Represents a unique trigram and the count of occurrences in the training set.
+typedef struct {
+    /// Non-owning null-terminated string, representing first word in trigram
+    const char *word0;
+    /// Non-owning null-terminated string, representing second word in trigram
+    const char *word1;
+    /// Non-owning null-terminated string, representing third word in trigram
+    const char *word2;
+    /// The count of occurrences in the training set
+    int occurrences;
+} Trigram;
+
+/// Find all unique trigrams of words and count each occurrences.
+///
+/// @param trigrams Empty array that will be filled with unique trigrams.
+/// @param trigrams_cap The allocated capacity in elements of `trigrams`
+/// @param words Array of null-terminated strings representing words
+/// @param words_count Count of elements of array
+int count_tigrams(Trigram trigrams[], int trigrams_cap, char *words[], int words_count);
+
+/// Sorts trigrams array. Bigrams are sorted in the order of `word0`, `word1`, then `occurrences`.
+///
+/// @param trigrams Array of trigrams
+/// @param trigrams_count Count of trigrams in `trigrams`
+void tigrams_sort(Trigram trigrams[], int trigrams_count);
 
 // Inference
 
@@ -76,7 +104,9 @@ void interface_run(Interface *interface);
 
 void test_tokenization(void);
 void test_bigrams(void);
+void test_trigrams(void);
 void test_inference(void);
 void test_interface(void);
+
 
 #endif

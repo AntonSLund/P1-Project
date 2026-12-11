@@ -5,6 +5,7 @@ add_executable(p1
     inference.c
     interface.c
     collections.c
+    trigram.c
 )
 
 target_link_directories(p1 PUBLIC .)

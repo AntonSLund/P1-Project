@@ -29,6 +29,7 @@ int main(int argc, char *argv[]) {
         printf("Running tests...\n");
         test_tokenization();
         test_bigrams();
+        test_trigrams();
         test_inference();
         test_interface();
         test_collections();

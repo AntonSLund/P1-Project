@@ -13,8 +13,8 @@ static int bigram_key_cmp(const void *va, const void *vb);
 
 int count_bigrams(Bigram bigrams[], int bigrams_cap, char *words[], int words_count) {
 
-    BTree tree;
-    btree_init(&tree, sizeof(BigramKey), bigram_key_cmp, sizeof(int));
+    BTree bigram_tree;
+    btree_init(&bigram_tree, sizeof(BigramKey), bigram_key_cmp, sizeof(int));
 
     for (int i = 1; i < words_count; i++) {
         const char *word0 = words[i - 1];
@@ -22,19 +22,19 @@ int count_bigrams(Bigram bigrams[], int bigrams_cap, char *words[], int words_co
         assert(word0 && word1);
         BigramKey key = { word0, word1 };
 
-        int *existing = btree_get(&tree, &key);
+        int *existing = btree_get(&bigram_tree, &key);
         if (existing) {
             *existing += 1;
             continue;
         }
 
-        btree_set(&tree, &key, &(int[]) { 1 });
+        btree_set(&bigram_tree, &key, &(int[]) { 1 });
     }
 
     int bigrams_count = 0;
 
     BTreeIter iter = { 0 };
-    while (btree_next(&tree, &iter)) {
+    while (btree_next(&bigram_tree, &iter)) {
         assert(bigrams_count < bigrams_cap);
         const BigramKey *key = iter.key;
 
@@ -46,7 +46,7 @@ int count_bigrams(Bigram bigrams[], int bigrams_cap, char *words[], int words_co
         bigrams_count += 1;
     }
 
-    btree_destroy(&tree);
+    btree_destroy(&bigram_tree);
 
     return bigrams_count;
 }
@@ -66,8 +66,7 @@ void bigrams_sort(Bigram bigrams[], int bigrams_count) {
 }
 
 static int bigram_words_cmp(const void *va, const void *vb) {
-    const Bigram *a = va;
-    const Bigram *b = vb;
+    const Bigram *a = va, *b = vb;
 
     int word0_cmp = strcmp(a->word0, b->word0);
     if (word0_cmp != 0)
