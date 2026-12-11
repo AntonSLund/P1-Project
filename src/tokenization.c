@@ -14,7 +14,7 @@ static bool sentence_ender(char char_check);
 
 void read_words_from_file(
     char ***words, int *words_cap, int *words_count, FILE *file, bool catch_newline) {
-    // Read continuously until completion while expanding `words`.
+    // Read continuously until completion (a manual break is hit) while expanding `words`.
     while (true) {
         // Tell `read_words()` to use only the last newly allocated part of `words`,
         // by using pointer addition with `words_count`.
@@ -69,10 +69,11 @@ static int grab_word(char word[], int *current_char, FILE *file, bool catch_newl
         *current_char = fgetc(file);
     }
 
-    // if input is from main, bool is false, if from interface bool true and ends
+    // If input is from main, bool is false, if from interface bool true and ends
     if (*current_char == '\n' && catch_newline) {
         word[word_length] = *current_char;
         word_length++;
+        word[word_length] = '\0';
         return word_length;
     }
 
