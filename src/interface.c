@@ -144,6 +144,10 @@ static int generate_text(
         new_word_count += 1;
 
         if (word1[0] == '.') {
+            new_words[new_word_count] = "</s>";
+            new_word_count += 1;
+            new_words[new_word_count] = "</s>";
+            new_word_count += 1;
             break;
         }
     }
@@ -232,6 +236,10 @@ static void print_array(
 
     for (int i = 0; i < MIN(max_words, amount_of_words); ++i) {
         const char *word = word_array[MAX(0, amount_of_words - max_words) + i];
+
+        // Skip start/stop tokens.
+        if (strcmp(word, "<s>") == 0 || strcmp(word, "</s>") == 0)
+            continue;
 
         if (i != 0 && strcmp(word, ".") != 0)
             fprintf(output_pipe, " ");
