@@ -41,12 +41,18 @@ void interface_run(Interface *interface) {
         bool quit = false;
         while (true) {
             const char *new_words[100];
+
+            // Insert start token when there isn't enough input.
+            // Start token will act like an unknown word.
+            const char *word0 = amount_of_words >= 2 //
+                ? user_input_array[amount_of_words - 2]
+                : "<s>";
+            const char *word1 = amount_of_words >= 1 //
+                ? user_input_array[amount_of_words - 1]
+                : "<s>";
+
             int new_word_count = generate_text(
-                interface,
-                user_input_array[amount_of_words - 2],
-                user_input_array[amount_of_words - 1],
-                new_words,
-                sizeof(new_words) / sizeof(new_words[0]));
+                interface, word0, word1, new_words, sizeof(new_words) / sizeof(new_words[0]));
 
             fprintf(out, "\n");
             if (amount_of_words > 3) {
@@ -132,6 +138,7 @@ static int generate_text(
             interface->bigrams_count,
             word0,
             word1);
+
         word0 = word1;
         word1 = new_words[new_word_count];
         new_word_count += 1;
@@ -220,8 +227,31 @@ static char *duplicate_string(const char *str) {
     return allocated_str;
 }
 
+static void print_array(
+    const char **word_array, int amount_of_words, FILE *output_pipe, int max_words) {
+
+    for (int i = 0; i < MIN(max_words, amount_of_words); ++i) {
+        const char *word = word_array[MAX(0, amount_of_words - max_words) + i];
+
+        if (i != 0 && strcmp(word, ".") != 0)
+            fprintf(output_pipe, " ");
+        fprintf(output_pipe, "%s", word);
+    }
+}
+
+static void run_interface_retrieve_final_text(
+    char final_text[],
+    int final_text_cap,
+    const char *input_text,
+    Bigram bigrams[],
+    int bigrams_count,
+    Trigram trigrams[],
+    int trigrams_count);
+
 void test_interface(void) {
     {
+        // Generate correct amount of words.
+
         Bigram bigrams[] = {
             { "when", "we", 1 },
             { "we", "speak", 1 },
@@ -251,26 +281,16 @@ void test_interface(void) {
             { "freedom", "not", "price", 1 },
             { "not", "price", ".", 1 },
         };
-        int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
-        int trigrams_count = sizeof(trigrams) / sizeof(trigrams[0]);
 
-        FILE *input = tmpfile();
-        FILE *output = tmpfile();
-
-        fputs("speak of free\n2\n\nq\n", input);
-        rewind(input);
-
-        Interface interface = { trigrams, trigrams_count, bigrams, bigrams_count, input, output };
-
-        interface_run(&interface);
-
-        rewind(output);
-        char text[10000];
-        fread(text, 1, 10000, output);
-
-        char *final_text = strstr(text, "--- Final text ---") + 19;
-        char *final_text_end = strstr(final_text, "------------------") - 1;
-        *final_text_end = '\0';
+        char final_text[1000];
+        run_interface_retrieve_final_text(
+            final_text,
+            sizeof(final_text),
+            "speak of free\n2\n\nq\n",
+            bigrams,
+            sizeof(bigrams) / sizeof(bigrams[0]),
+            trigrams,
+            sizeof(trigrams) / sizeof(trigrams[0]));
 
         char *v = strtok(final_text, " ");
         int words_count = 1;
@@ -279,11 +299,12 @@ void test_interface(void) {
         }
 
         assert(words_count == 5);
-
-        fclose(input);
-        fclose(output);
     }
     {
+        // Order words correctly.
+        //
+        // Tests for a bug where first and second was swapped.
+
         Bigram bigrams[] = {
             { "when", "we", 1 },
             { "we", "speak", 1 },
@@ -292,47 +313,109 @@ void test_interface(void) {
             { "when", "we", "speak", 1 },
             { "we", "when", "running", 1 },
         };
-        int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
-        int trigrams_count = sizeof(trigrams) / sizeof(trigrams[0]);
 
-        FILE *input = tmpfile();
-        FILE *output = tmpfile();
-
-        fputs("when we\n1\n\nq\n", input);
-        rewind(input);
-
-        Interface interface = { trigrams, trigrams_count, bigrams, bigrams_count, input, output };
-
-        interface_run(&interface);
-
-        rewind(output);
-        char text[10000];
-        fread(text, 1, 10000, output);
-
-        char *final_text = strstr(text, "--- Final text ---") + 19;
-        char *final_text_end = strstr(final_text, "------------------") - 1;
-        *final_text_end = '\0';
+        char final_text[1000];
+        run_interface_retrieve_final_text(
+            final_text,
+            sizeof(final_text),
+            "when we\n1\n\nq\n",
+            bigrams,
+            sizeof(bigrams) / sizeof(bigrams[0]),
+            trigrams,
+            sizeof(trigrams) / sizeof(trigrams[0]));
 
         const char *user_text = "when we ";
         const char *generated_text = "speak";
         const char *user = strstr(final_text, user_text);
         const char *generated = user + strlen(user_text);
         assert(strncmp(generated, generated_text, strlen(generated_text)) == 0);
+    }
+    {
+        // Fall back to bigrams with one word.
+        //
+        // Tests for a bug where the program would crash if the user inputted less than the two
+        // words needed for trigram prediction.
 
-        fclose(input);
-        fclose(output);
+        Bigram bigrams[] = {
+            { "when", "will", 1 },
+            { "will", "they", 1 },
+            { "they", "do", 1 },
+        };
+        Trigram trigrams[] = {
+            { "when", "will", "they", 1 },
+            { "will", "they", "do", 1 },
+        };
+
+        char final_text[1000];
+        run_interface_retrieve_final_text(
+            final_text,
+            sizeof(final_text),
+            "when\n1\n\nq\n",
+            bigrams,
+            sizeof(bigrams) / sizeof(bigrams[0]),
+            trigrams,
+            sizeof(trigrams) / sizeof(trigrams[0]));
+
+        assert(strstr(final_text, "will"));
+    }
+    {
+        // Fall back to unigrams with no words.
+
+        Bigram bigrams[] = {
+            { "when", "will", 1 },
+            { "will", "they", 1 },
+        };
+        Trigram trigrams[] = {
+            { "when", "will", "they", 1 },
+        };
+
+        char final_text[1000];
+        run_interface_retrieve_final_text(
+            final_text,
+            sizeof(final_text),
+            "\n1\n\nq\n",
+            bigrams,
+            sizeof(bigrams) / sizeof(bigrams[0]),
+            trigrams,
+            sizeof(trigrams) / sizeof(trigrams[0]));
+
+        assert(
+            strstr(final_text, "when") || strstr(final_text, "will") || strstr(final_text, "they"));
     }
 }
 
-static void print_array(
-    const char **word_array, int amount_of_words, FILE *output_pipe, int max_words) {
+static void run_interface_retrieve_final_text(
+    char final_text[],
+    int final_text_cap,
+    const char *input_text,
+    Bigram bigrams[],
+    int bigrams_count,
+    Trigram trigrams[],
+    int trigrams_count) {
 
-    for (int i = 0; i < MIN(max_words, amount_of_words); ++i) {
-        const char *word = word_array[MAX(0, amount_of_words - max_words) + i];
+    FILE *input = tmpfile();
+    FILE *output = tmpfile();
 
-        if (i != 0 && strcmp(word, ".") != 0)
-            fprintf(output_pipe, " ");
-        fprintf(output_pipe, "%s", word);
-    }
+    fputs(input_text, input);
+    rewind(input);
+
+    Interface interface = { trigrams, trigrams_count, bigrams, bigrams_count, input, output };
+
+    interface_run(&interface);
+
+    fclose(input);
+
+    rewind(output);
+    char text[10000];
+    fread(text, 1, 10000, output);
+    fclose(output);
+
+    const char *final_header = "--- Final text ---";
+    const char *final_footer = "------------------";
+
+    char *final_text_ptr = strstr(text, final_header) + strlen(final_header) + 1;
+    char *final_text_end = strstr(final_text_ptr, final_footer) - 1;
+    *final_text_end = '\0';
+
+    strncpy(final_text, final_text_ptr, final_text_cap);
 }
-
