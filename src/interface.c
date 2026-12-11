@@ -9,7 +9,7 @@
 #define MIN(A, B) ((A) <= (B) ? (A) : (B))
 
 static int generate_text(
-    Interface *interface, const char *last_word, const char *new_words[], int new_words_cap);
+    Interface *interface, const char *word0, const char *word1, const char *new_words[], int new_words_cap);
 static void prompt_post_generation_command(
     Interface *interface, int *save_count, bool *save_all, bool *regenerate_text, bool *quit);
 static int read_command_line(
@@ -37,6 +37,7 @@ void interface_run(Interface *interface) {
             const char *new_words[100];
             int new_word_count = generate_text(
                 interface,
+                user_input_array[amount_of_words - 2],
                 user_input_array[amount_of_words - 1],
                 new_words,
                 sizeof(new_words) / sizeof(new_words[0]));
@@ -111,18 +112,27 @@ void interface_run(Interface *interface) {
 }
 
 static int generate_text(
-    Interface *interface, const char *last_word, const char *new_words[], int new_words_cap) {
+    Interface *interface,
+    const char *word0,
+    const char *word1,
+    const char *new_words[],
+    int new_words_cap) {
 
     int new_word_count = 0;
 
     while (new_word_count < new_words_cap) {
-
         new_words[new_word_count] = trigrams_predict(
-            interface->trigrams, interface->trigrams_count, &interface->bigrams, interface->bigrams_count, last_word);
-        last_word = new_words[new_word_count];
+            interface->trigrams,
+            interface->trigrams_count,
+            interface->bigrams,
+            interface->bigrams_count,
+            word0,
+            word1);
+        word0 = word1;
+        word1 = new_words[new_word_count];
         new_word_count += 1;
 
-        if (last_word[0] == '.') {
+        if (word1[0] == '.') {
             break;
         }
     }
@@ -207,64 +217,105 @@ static char *duplicate_string(const char *str) {
 }
 
 void test_interface(void) {
-    Bigram bigrams[] = {
-        { "when", "we", 1 },
-        { "we", "speak", 1 },
-        { "speak", "of", 1 },
-        { "of", "free", 1 },
-        { "free", "software", 1 },
-        { "software", "we", 1 },
-        { "we", "are", 1 },
-        { "are", "referring", 1 },
-        { "referring", "to", 1 },
-        { "to", "freedom", 1 },
-        { "freedom", "not", 1 },
-        { "not", "price", 1 },
-        { "price", ".", 1 },
-    };
-    Trigram trigrams[] = {
-        { "when", "we", "speak", 1 },
-        { "we", "speak", "of", 1 },
-        { "speak", "of", "free", 1 },
-        { "of", "free", "software", 1 },
-        { "free", "software", "we", 1 },
-        { "software", "we", "are", 1 },
-        { "we", "are", "referring", 1 },
-        { "are", "referring", "to", 1 },
-        { "referring", "to", "freedom", 1 },
-        { "to", "freedom", "not", 1 },
-        { "freedom", "not", "price", 1 },
-        { "not", "price", ".", 1 },
-    };
-    int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
-    int trigrams_count = sizeof(trigrams) / sizeof(trigrams[0]);
+    {
+        Bigram bigrams[] = {
+            { "when", "we", 1 },
+            { "we", "speak", 1 },
+            { "speak", "of", 1 },
+            { "of", "free", 1 },
+            { "free", "software", 1 },
+            { "software", "we", 1 },
+            { "we", "are", 1 },
+            { "are", "referring", 1 },
+            { "referring", "to", 1 },
+            { "to", "freedom", 1 },
+            { "freedom", "not", 1 },
+            { "not", "price", 1 },
+            { "price", ".", 1 },
+        };
+        Trigram trigrams[] = {
+            { "when", "we", "speak", 1 },
+            { "we", "speak", "of", 1 },
+            { "speak", "of", "free", 1 },
+            { "of", "free", "software", 1 },
+            { "free", "software", "we", 1 },
+            { "software", "we", "are", 1 },
+            { "we", "are", "referring", 1 },
+            { "are", "referring", "to", 1 },
+            { "referring", "to", "freedom", 1 },
+            { "to", "freedom", "not", 1 },
+            { "freedom", "not", "price", 1 },
+            { "not", "price", ".", 1 },
+        };
+        int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
+        int trigrams_count = sizeof(trigrams) / sizeof(trigrams[0]);
 
-    FILE *input = tmpfile();
-    FILE *output = tmpfile();
+        FILE *input = tmpfile();
+        FILE *output = tmpfile();
 
-    fputs("speak of free\n2\n\nq\n", input);
-    rewind(input);
+        fputs("speak of free\n2\n\nq\n", input);
+        rewind(input);
 
-    Interface interface = { trigrams, trigrams_count, bigrams, bigrams_count, input, output };
+        Interface interface = { trigrams, trigrams_count, bigrams, bigrams_count, input, output };
 
-    interface_run(&interface);
+        interface_run(&interface);
 
-    rewind(output);
-    char text[10000];
-    fread(text, 1, 10000, output);
+        rewind(output);
+        char text[10000];
+        fread(text, 1, 10000, output);
 
-    char *final_text = strstr(text, "--- Final text ---") + 19;
-    char *final_text_end = strstr(final_text, "------------------") - 1;
-    *final_text_end = '\0';
+        char *final_text = strstr(text, "--- Final text ---") + 19;
+        char *final_text_end = strstr(final_text, "------------------") - 1;
+        *final_text_end = '\0';
 
-    char *v = strtok(final_text, " ");
-    int words_count = 1;
-    while ((v = strtok(NULL, " "))) {
-        words_count += 1;
+        char *v = strtok(final_text, " ");
+        int words_count = 1;
+        while ((v = strtok(NULL, " "))) {
+            words_count += 1;
+        }
+
+        assert(words_count == 5);
+
+        fclose(input);
+        fclose(output);
     }
+    {
+        Bigram bigrams[] = {
+            { "when", "we", 1 },
+            { "we", "speak", 1 },
+        };
+        Trigram trigrams[] = {
+            { "when", "we", "speak", 1 },
+            { "we", "when", "running", 1 },
+        };
+        int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
+        int trigrams_count = sizeof(trigrams) / sizeof(trigrams[0]);
 
-    assert(words_count == 5);
+        FILE *input = tmpfile();
+        FILE *output = tmpfile();
 
-    fclose(input);
-    fclose(output);
+        fputs("when we\n1\n\nq\n", input);
+        rewind(input);
+
+        Interface interface = { trigrams, trigrams_count, bigrams, bigrams_count, input, output };
+
+        interface_run(&interface);
+
+        rewind(output);
+        char text[10000];
+        fread(text, 1, 10000, output);
+
+        char *final_text = strstr(text, "--- Final text ---") + 19;
+        char *final_text_end = strstr(final_text, "------------------") - 1;
+        *final_text_end = '\0';
+
+        const char* user_text = "when we ";
+        const char* generated_text = "speak";
+        const char* user = strstr(final_text, user_text);
+        const char* generated = user + strlen(user_text);
+        assert(strncmp(generated, generated_text, strlen(generated_text)) == 0);
+
+        fclose(input);
+        fclose(output);
+    }
 }

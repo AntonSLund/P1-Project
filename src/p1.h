@@ -91,7 +91,13 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
 /// @param word0 Null-terminated string of word that the predicted word will succeed
 /// @returns The predicted word as a non-owning null-terminated
 /// string, or NULL if none is found
-const char *trigrams_predict(Trigram trigrams[], int trigrams_count, Bigram *bigrams[], int bigrams_count, const char *word0);
+const char *trigrams_predict(
+    Trigram trigrams[],
+    int trigrams_count,
+    Bigram bigrams[],
+    int bigrams_count,
+    const char *word0,
+    const char *word1);
 
 // Interface
 
