@@ -32,7 +32,6 @@ void interface_run(Interface *interface) {
     int amount_of_words = 0;
 
     while (true) {
-        bool less_than_3;
         fprintf(out, "\nWrite text (<Enter> to continue)\n\n> ");
         print_array((const char **)user_input_array, amount_of_words, out, INT_MAX);
 
