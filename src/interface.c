@@ -82,8 +82,10 @@ void interface_run(Interface *interface) {
             }
 
             if (amount_of_words + save_count > user_input_cap) {
-                // *= 2 is a smart engineering trick. Ask me if you're interested. -Simone
-                user_input_cap *= 2;
+                while (amount_of_words + save_count > user_input_cap) {
+                    // *= 2 is a smart engineering trick. Ask me if you're interested. -Simone
+                    user_input_cap *= 2;
+                }
 
                 user_input_array = realloc(user_input_array, sizeof(char *) * user_input_cap);
             }
