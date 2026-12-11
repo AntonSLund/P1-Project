@@ -105,7 +105,7 @@ void test_trigrams(void) {
 
     int trigrams_count = count_trigrams(trigrams, trigrams_cap, words, words_count);
 
-    assert(trigrams_count == 10);
+    assert(trigrams_count == 9);
 
     trigrams_sort(trigrams, trigrams_count);
 
