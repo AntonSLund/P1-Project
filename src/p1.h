@@ -65,13 +65,13 @@ typedef struct {
 /// @param trigrams_cap The allocated capacity in elements of `trigrams`
 /// @param words Array of null-terminated strings representing words
 /// @param words_count Count of elements of array
-int count_tigrams(Trigram trigrams[], int trigrams_cap, char *words[], int words_count);
+int count_trigrams(Trigram trigrams[], int trigrams_cap, char *words[], int words_count);
 
 /// Sorts trigrams array. Bigrams are sorted in the order of `word0`, `word1`, then `occurrences`.
 ///
 /// @param trigrams Array of trigrams
 /// @param trigrams_count Count of trigrams in `trigrams`
-void tigrams_sort(Trigram trigrams[], int trigrams_count);
+void trigrams_sort(Trigram trigrams[], int trigrams_count);
 
 // Inference
 
@@ -84,9 +84,28 @@ void tigrams_sort(Trigram trigrams[], int trigrams_count);
 /// string, or NULL if none is found
 const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *word0);
 
+/// Predicts a probable succeeding word based on the counted trigrams.
+///
+/// @param trigrams Array of trigrams, sorted with `trigrams_sort()`
+/// @param trigrams_count Count of trigrams in `trigrams`
+/// @param word0 Null-terminated string of word that the predicted word will succeed
+/// @returns The predicted word as a non-owning null-terminated
+/// string, or NULL if none is found
+const char *trigrams_predict(
+    Trigram trigrams[],
+    int trigrams_count,
+    Bigram bigrams[],
+    int bigrams_count,
+    const char *word0,
+    const char *word1);
+
 // Interface
 
 typedef struct {
+    /// Array of trigrams
+    Trigram *trigrams;
+    /// Count of trigrams in 'trigrams'
+    int trigrams_count;
     /// Array of bigrams
     Bigram *bigrams;
     /// Count of bigrams in `bigrams`

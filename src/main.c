@@ -70,6 +70,18 @@ int main(int argc, char *argv[]) {
 
     bigrams_sort(bigrams, bigrams_count);
 
+    int trigrams_cap = words_count;
+    Trigram *trigrams = malloc(sizeof(Trigram) * trigrams_cap);
+    begin = clock();
+    int trigrams_count = count_trigrams(trigrams, trigrams_cap, words, words_count);
+    end = clock();
+    printf(
+        "Counted %d unique trigrams in %ld ms\n",
+        trigrams_count,
+        (end - begin) / (CLOCKS_PER_SEC / 1000));
+
+    trigrams_sort(trigrams, trigrams_count);
+
     if (args.train_only_then_exit)
         goto leave_with_cleanup;
 
@@ -84,6 +96,7 @@ int main(int argc, char *argv[]) {
 
 leave_with_cleanup:
     free(bigrams);
+    free(trigrams);
     for (int i = 0; i < words_count; ++i)
         free(words[i]);
     free(words);
@@ -218,14 +231,20 @@ void test_integration(char *exec_name) {
     assert(bytes_read > 0 && bytes_read < out_text_cap);
 
     // Find final text outputted by interface.
-    char *final_text = strstr(out_text, "--- Final text ---") + 19;
-    char *final_text_end = strstr(final_text, "------------------") - 1;
+    char *final_text = strstr(out_text, "--- Final text ---");
+    const char* final_text_ender = "------------------";
+    char *final_text_end = strstr(final_text, final_text_ender) + strlen(final_text_ender);
     *final_text_end = '\0';
 
     // Check that final text contains various user inputted and generated words.
-    assert(strstr(final_text, "protect"));
-    assert(strstr(final_text, "rights"));
-    assert(strstr(final_text, "to make"));
+    bool test = strstr(final_text, "protect")
+        && strstr(final_text, "rights")
+        && strstr(final_text, "to make");
+
+    if (!test) {
+        fprintf(stderr, "Integration test failed. Final text was:\n%s\n", final_text);
+    }
+    assert(test);
 
     free(out_text);
     close(child_in[1]);
