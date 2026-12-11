@@ -56,7 +56,7 @@ int count_trigrams(Trigram trigrams[], int trigrams_cap, char *words[], int word
 
 static int trigram_key_cmp(const void *va, const void *vb) {
     const TrigramKey *a = va, *b = vb;
-    int word0_cmp = strcmp(a->word0, b->word1);
+    int word0_cmp = strcmp(a->word0, b->word0);
     if (word0_cmp != 0) {
         return word0_cmp;
     }
@@ -76,7 +76,7 @@ void trigrams_sort(Trigram trigrams[], int trigrams_count) {
 static int trigram_words_cmp(const void *va, const void *vb) {
     const Trigram *a = va, *b = vb;
 
-    int word0_cmp = strcmp(a->word0, b->word1);
+    int word0_cmp = strcmp(a->word0, b->word0);
     if (word0_cmp != 0) {
         return word0_cmp;
     }
@@ -105,7 +105,7 @@ void test_trigrams(void) {
 
     int trigrams_count = count_trigrams(trigrams, trigrams_cap, words, words_count);
 
-    assert(trigrams_count == 9);
+    assert(trigrams_count == 11);
 
     trigrams_sort(trigrams, trigrams_count);
 
