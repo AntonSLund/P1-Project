@@ -117,8 +117,8 @@ static int generate_text(
 
     while (new_word_count < new_words_cap) {
 
-        new_words[new_word_count] = bigrams_predict(
-            interface->bigrams, interface->bigrams_count, last_word);
+        new_words[new_word_count] = trigrams_predict(
+            interface->trigrams, interface->trigrams_count, &interface->bigrams, interface->bigrams_count, last_word);
         last_word = new_words[new_word_count];
         new_word_count += 1;
 
@@ -222,7 +222,22 @@ void test_interface(void) {
         { "not", "price", 1 },
         { "price", ".", 1 },
     };
+    Trigram trigrams[] = {
+        { "when", "we", "speak", 1 },
+        { "we", "speak", "of", 1 },
+        { "speak", "of", "free", 1 },
+        { "of", "free", "software", 1 },
+        { "free", "software", "we", 1 },
+        { "software", "we", "are", 1 },
+        { "we", "are", "referring", 1 },
+        { "are", "referring", "to", 1 },
+        { "referring", "to", "freedom", 1 },
+        { "to", "freedom", "not", 1 },
+        { "freedom", "not", "price", 1 },
+        { "not", "price", ".", 1 },
+    };
     int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
+    int trigrams_count = sizeof(trigrams) / sizeof(trigrams[0]);
 
     FILE *input = tmpfile();
     FILE *output = tmpfile();
@@ -230,7 +245,7 @@ void test_interface(void) {
     fputs("speak of free\n2\n\nq\n", input);
     rewind(input);
 
-    Interface interface = { bigrams, bigrams_count, input, output };
+    Interface interface = { trigrams, trigrams_count, bigrams, bigrams_count, input, output };
 
     interface_run(&interface);
 

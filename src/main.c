@@ -70,6 +70,18 @@ int main(int argc, char *argv[]) {
 
     bigrams_sort(bigrams, bigrams_count);
 
+    int trigrams_cap = words_count;
+    Trigram *trigrams = malloc(sizeof(Trigram) * trigrams_cap);
+    begin = clock();
+    int trigrams_count = count_trigrams(trigrams, trigrams_cap, words, words_count);
+    end = clock();
+    printf(
+        "Counted %d unique trigrams in %ld ms\n",
+        trigrams_count,
+        (end - begin) / (CLOCKS_PER_SEC / 1000));
+
+    trigrams_sort(trigrams, trigrams_count);
+
     if (args.train_only_then_exit)
         goto leave_with_cleanup;
 
@@ -84,6 +96,7 @@ int main(int argc, char *argv[]) {
 
 leave_with_cleanup:
     free(bigrams);
+    free(trigrams);
     for (int i = 0; i < words_count; ++i)
         free(words[i]);
     free(words);

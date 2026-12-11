@@ -46,6 +46,46 @@ const char *bigrams_predict(Bigram bigrams[], int bigrams_count, const char *wor
     return bigrams[index].word1;
 }
 
+const char *trigrams_predict(Trigram trigrams[], int trigrams_count, Bigram *bigrams[], int bigrams_count, const char *word0) {
+    int begin_index = 0;
+    for (; begin_index < trigrams_count; begin_index++) {
+        if (strcmp(word0, trigrams[begin_index].word0) == 0) {
+            break;
+        }
+    }
+
+    if (begin_index == trigrams_count) {
+        // No bigram found
+        return bigrams_predict(*bigrams, bigrams_count, word0);
+    }
+
+    int end_index = begin_index;
+    for (; end_index < trigrams_count; end_index++) {
+        if (strcmp(word0, trigrams[end_index].word0) != 0) {
+            break;
+        }
+    }
+
+    int occurrences = 0;
+    for (int i = begin_index; i < end_index; i++) {
+        occurrences += trigrams[i].occurrences;
+    }
+
+    assert(occurrences < RAND_MAX);
+    int omega = rand() % occurrences;
+    int index = begin_index;
+
+    for (; index < end_index; index++) {
+        if (omega <= trigrams[index].occurrences) {
+            break;
+        }
+        omega -= trigrams[index].occurrences;
+    }
+
+    return trigrams[index].word1;
+}
+
+
 static const char *pick_from_unknown(Bigram bigrams[], int bigrams_count) {
     // TODO: Memorize the value. It never changes.
     int total_occurences = 0;
