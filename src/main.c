@@ -29,8 +29,8 @@ typedef struct {
     int trigrams_count;
 } Model;
 
-static void evaluate(char *words[], int words_count);
 static Model train(char *words[], int words_count);
+static void evaluate(char *words[], int words_count);
 
 int main(int argc, char *argv[]) {
     printf("Writing Assistant (%s)\n", GIT_HASH);
@@ -101,6 +101,45 @@ exit_free_words:
     for (int i = 0; i < words_count; ++i)
         free(words[i]);
     free(words);
+}
+static Model train(char *words[], int words_count) {
+
+    printf("Training...\n");
+    clock_t training_time_begin = clock();
+
+    // The theoretical limit is `words_cap - 1` bigrams.
+    //`words_cap` is beyond good enough.
+    int bigrams_cap = words_count;
+    Bigram *bigrams = malloc(sizeof(Bigram) * bigrams_cap);
+    clock_t bigram_time_begin = clock();
+    int bigrams_count = count_bigrams(bigrams, bigrams_cap, words, words_count);
+    clock_t bigram_time_end = clock();
+    printf(
+        "Counted %d unique bigrams in %.2f s\n",
+        bigrams_count,
+        (double)(bigram_time_end - bigram_time_begin) / CLOCKS_PER_SEC);
+
+    bigrams_sort(bigrams, bigrams_count);
+
+    int trigrams_cap = words_count;
+    Trigram *trigrams = malloc(sizeof(Trigram) * trigrams_cap);
+    clock_t trigram_time_begin = clock();
+    int trigrams_count = count_trigrams(trigrams, trigrams_cap, words, words_count);
+    clock_t trigram_time_end = clock();
+    printf(
+        "Counted %d unique trigrams in %.2f s\n",
+        trigrams_count,
+        (double)(trigram_time_end - trigram_time_begin) / CLOCKS_PER_SEC);
+
+    trigrams_sort(trigrams, trigrams_count);
+
+    clock_t training_time_end = clock();
+
+    printf(
+        "Training finished in %.2f s\n",
+        (double)(training_time_end - training_time_begin) / CLOCKS_PER_SEC);
+
+    return (Model) { bigrams, bigrams_count, trigrams, trigrams_count };
 }
 
 static void evaluate_batch(
@@ -243,46 +282,6 @@ static void evaluate_batch(
             printf("Progress %d / %d = %.1f%%\n", i, words_count, (double)i / words_count * 100);
         }
     }
-}
-
-static Model train(char *words[], int words_count) {
-
-    printf("Training...\n");
-    clock_t training_time_begin = clock();
-
-    // The theoretical limit is `words_cap - 1` bigrams.
-    //`words_cap` is beyond good enough.
-    int bigrams_cap = words_count;
-    Bigram *bigrams = malloc(sizeof(Bigram) * bigrams_cap);
-    clock_t bigram_time_begin = clock();
-    int bigrams_count = count_bigrams(bigrams, bigrams_cap, words, words_count);
-    clock_t bigram_time_end = clock();
-    printf(
-        "Counted %d unique bigrams in %.2f s\n",
-        bigrams_count,
-        (double)(bigram_time_end - bigram_time_begin) / CLOCKS_PER_SEC);
-
-    bigrams_sort(bigrams, bigrams_count);
-
-    int trigrams_cap = words_count;
-    Trigram *trigrams = malloc(sizeof(Trigram) * trigrams_cap);
-    clock_t trigram_time_begin = clock();
-    int trigrams_count = count_trigrams(trigrams, trigrams_cap, words, words_count);
-    clock_t trigram_time_end = clock();
-    printf(
-        "Counted %d unique trigrams in %.2f s\n",
-        trigrams_count,
-        (double)(trigram_time_end - trigram_time_begin) / CLOCKS_PER_SEC);
-
-    trigrams_sort(trigrams, trigrams_count);
-
-    clock_t training_time_end = clock();
-
-    printf(
-        "Training finished in %.2f s\n",
-        (double)(training_time_end - training_time_begin) / CLOCKS_PER_SEC);
-
-    return (Model) { bigrams, bigrams_count, trigrams, trigrams_count };
 }
 
 static char *help_msg
