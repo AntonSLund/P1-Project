@@ -103,7 +103,9 @@ exit_free_words:
     free(words);
 }
 
-// Expects `model` to be uninitialized.
+static void evaluate_batch(
+    int *samples, int *correct, Model *model, char *words[], int words_count);
+
 static void evaluate(char *words[], int words_count) {
     int batch_count = 8;
     double train_split = 0.98;
@@ -111,9 +113,9 @@ static void evaluate(char *words[], int words_count) {
 
     int total_samples = 0;
     int total_correct = 0;
-    double batch_acc_sum = 0.0;
-    double batch_min = 1.0;
-    double batch_max = 0.0;
+    double accuracy_sum = 0.0;
+    double accuracy_min = 1.0;
+    double accuracy_max = 0.0;
 
     clock_t total_train_time = 0;
     clock_t total_eval_time = 0;
@@ -129,13 +131,12 @@ static void evaluate(char *words[], int words_count) {
         int eval_words_idx = train_words_idx + train_words_count;
         int eval_words_count = batch_words_count - train_words_count;
 
+        // Train model, and time it.
         clock_t train_time_begin = clock();
         Model model = train(&words[train_words_idx], train_words_count);
         clock_t train_time_end = clock();
-        total_train_time += train_time_end - train_time_begin;
 
-        const char *word0 = "<s>";
-        const char *word1 = "<s>";
+        total_train_time += train_time_end - train_time_begin;
 
         printf("Evaluating batch %d/%d...\n", batch_idx + 1, batch_count);
 
@@ -143,44 +144,15 @@ static void evaluate(char *words[], int words_count) {
         int batch_correct = 0;
 
         clock_t batch_time_begin = clock();
-        clock_t time_last_log = 0;
-
-        for (int i = 0; i < eval_words_count; ++i) {
-
-            const char *predicted_word = trigrams_predict(
-                model.trigrams,
-                model.trigrams_count,
-                model.bigrams,
-                model.bigrams_count,
-                word0,
-                word1);
-
-            const char *eval_word = words[eval_words_idx + i];
-
-            bool equal = strcmp(eval_word, predicted_word) == 0;
-            if (equal) {
-                batch_correct += 1;
-            }
-            batch_samples += 1;
-
-            word0 = word1;
-            word1 = eval_word;
-
-            clock_t now = clock();
-            if (now - time_last_log > CLOCKS_PER_SEC * 5) {
-                time_last_log = now;
-                printf(
-                    "Progress %d / %d = %.1f%%\n",
-                    i,
-                    eval_words_count,
-                    (double)i / eval_words_count * 100);
-            }
-        }
+        evaluate_batch(
+            &batch_samples, &batch_correct, &model, &words[eval_words_idx], eval_words_count);
         clock_t batch_time_end = clock();
-        total_eval_time += batch_time_end - batch_time_begin;
-        int batch_time_seconds = (batch_time_end - batch_time_begin) / CLOCKS_PER_SEC;
 
-        double accuracy = (double)batch_correct / batch_samples;
+        clock_t batch_duration = batch_time_end - batch_time_begin;
+        total_eval_time += batch_duration;
+        int batch_time_seconds = batch_duration / CLOCKS_PER_SEC;
+
+        double batch_accuracy = (double)batch_correct / batch_samples;
 
         printf(
             "Batch %d/%d done %dm %ds. %d correct / %d samples = %.3f accuracy\n",
@@ -190,15 +162,15 @@ static void evaluate(char *words[], int words_count) {
             batch_time_seconds % 60,
             batch_correct,
             batch_samples,
-            accuracy);
+            batch_accuracy);
 
         total_samples += batch_samples;
         total_correct += batch_correct;
-        batch_acc_sum += accuracy;
-        if (accuracy < batch_min)
-            batch_min = accuracy;
-        if (accuracy > batch_max)
-            batch_max = accuracy;
+        accuracy_sum += batch_accuracy;
+        if (batch_accuracy < accuracy_min)
+            accuracy_min = batch_accuracy;
+        if (batch_accuracy > accuracy_max)
+            accuracy_max = batch_accuracy;
 
         free(model.bigrams);
         free(model.trigrams);
@@ -209,7 +181,7 @@ static void evaluate(char *words[], int words_count) {
     int train_time_seconds = total_train_time / CLOCKS_PER_SEC;
     int eval_time_seconds = total_eval_time / CLOCKS_PER_SEC;
 
-    double batch_avg = batch_acc_sum / batch_count;
+    double accuracy_average = accuracy_sum / batch_count;
 
     printf("\nEvaluation done in %dm %ds\n", time_seconds / 60, time_seconds % 60);
     printf(
@@ -224,9 +196,9 @@ static void evaluate(char *words[], int words_count) {
         (double)total_correct / total_samples);
     printf(
         "Batch average = %.3f, batch min = %.3f, batch max = %.3f\n",
-        batch_avg,
-        batch_min,
-        batch_max);
+        accuracy_average,
+        accuracy_min,
+        accuracy_max);
     printf(
         "Time training = %dm %ds (%2.f%%), time evaluating = %dm %ds (%2.f%%)\n",
         train_time_seconds / 60,
@@ -235,6 +207,42 @@ static void evaluate(char *words[], int words_count) {
         eval_time_seconds / 60,
         eval_time_seconds % 60,
         (double)eval_time_seconds / time_seconds * 100);
+}
+
+static void evaluate_batch(
+    int *samples, int *correct, Model *model, char *words[], int words_count) {
+
+    const char *word0 = "<s>";
+    const char *word1 = "<s>";
+    clock_t time_last_log = 0;
+
+    for (int i = 0; i < words_count; ++i) {
+
+        const char *predicted_word = trigrams_predict(
+            model->trigrams,
+            model->trigrams_count,
+            model->bigrams,
+            model->bigrams_count,
+            word0,
+            word1);
+
+        const char *eval_word = words[i];
+
+        bool equal = strcmp(eval_word, predicted_word) == 0;
+        if (equal) {
+            *correct += 1;
+        }
+        *samples += 1;
+
+        word0 = word1;
+        word1 = eval_word;
+
+        clock_t now = clock();
+        if (now - time_last_log > CLOCKS_PER_SEC * 5) {
+            time_last_log = now;
+            printf("Progress %d / %d = %.1f%%\n", i, words_count, (double)i / words_count * 100);
+        }
+    }
 }
 
 static Model train(char *words[], int words_count) {
