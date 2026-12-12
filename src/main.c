@@ -88,6 +88,8 @@ int main(int argc, char *argv[]) {
     Interface interface = {
         .bigrams = bigrams,
         .bigrams_count = bigrams_count,
+        .trigrams = trigrams,
+        .trigrams_count = trigrams_count,
         .input_pipe = stdin,
         .output_pipe = stdout,
     };
@@ -232,13 +234,12 @@ void test_integration(char *exec_name) {
 
     // Find final text outputted by interface.
     char *final_text = strstr(out_text, "--- Final text ---");
-    const char* final_text_ender = "------------------";
+    const char *final_text_ender = "------------------";
     char *final_text_end = strstr(final_text, final_text_ender) + strlen(final_text_ender);
     *final_text_end = '\0';
 
     // Check that final text contains various user inputted and generated words.
-    bool test = strstr(final_text, "protect")
-        && strstr(final_text, "rights")
+    bool test = strstr(final_text, "protect") && strstr(final_text, "rights")
         && strstr(final_text, "to make");
 
     if (!test) {
