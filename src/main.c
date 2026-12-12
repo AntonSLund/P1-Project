@@ -18,7 +18,16 @@ typedef struct {
 } Args;
 
 static Args parse_args(int argc, char *argv[]);
-void test_integration(char *exec_name);
+static void test_integration(char *exec_name);
+
+typedef struct {
+    Bigram *bigrams;
+    int bigrams_count;
+    Trigram *trigrams;
+    int trigrams_count;
+} Model;
+
+static Model train(char *words[], int words_count);
 
 int main(int argc, char *argv[]) {
     printf("Writing Assistant (%s)\n", GIT_HASH);
@@ -27,6 +36,7 @@ int main(int argc, char *argv[]) {
 
     if (args.run_tests_and_exit) {
         printf("Running tests...\n");
+        clock_t time_begin = clock();
         test_tokenization();
         test_bigrams();
         test_trigrams();
@@ -34,62 +44,42 @@ int main(int argc, char *argv[]) {
         test_interface();
         test_collections();
         test_integration(argv[0]);
-        printf("All tests passed!\n");
+        clock_t time_end = clock();
+        printf(
+            "All tests passed in %.3f ms!\n", (time_end - time_begin) / (CLOCKS_PER_SEC / 1000.0));
         return EXIT_SUCCESS;
     }
 
     srand(time(NULL));
+
     int words_cap = 1000;
     char **words = malloc(sizeof(char *) * words_cap);
     int words_count = 0;
-    FILE *file = fopen(args.train_data_filename, "rb");
 
+    FILE *file = fopen(args.train_data_filename, "rb");
     if (!file) {
         printf(
             "Error: Could not open file \"%s\": %s\n", args.train_data_filename, strerror(errno));
         return EXIT_FAILURE;
     }
+    printf("Loading training data...\n");
     clock_t begin = clock();
     read_words_from_file(&words, &words_cap, &words_count, file, false);
     clock_t end = clock();
-    printf("Read %d words in %ld ms\n", words_count, (end - begin) / (CLOCKS_PER_SEC / 1000));
+    printf("Read %d words in %0.2f ms\n", words_count, (double)(end - begin) / CLOCKS_PER_SEC);
 
     fclose(file);
 
-    // The theoretical limit is `words_cap - 1` bigrams.
-    //`words_cap` is beyond good enough.
-    int bigrams_cap = words_count;
-    Bigram *bigrams = malloc(sizeof(Bigram) * bigrams_cap);
-    begin = clock();
-    int bigrams_count = count_bigrams(bigrams, bigrams_cap, words, words_count);
-    end = clock();
-    printf(
-        "Counted %d unique bigrams in %ld ms\n",
-        bigrams_count,
-        (end - begin) / (CLOCKS_PER_SEC / 1000));
-
-    bigrams_sort(bigrams, bigrams_count);
-
-    int trigrams_cap = words_count;
-    Trigram *trigrams = malloc(sizeof(Trigram) * trigrams_cap);
-    begin = clock();
-    int trigrams_count = count_trigrams(trigrams, trigrams_cap, words, words_count);
-    end = clock();
-    printf(
-        "Counted %d unique trigrams in %ld ms\n",
-        trigrams_count,
-        (end - begin) / (CLOCKS_PER_SEC / 1000));
-
-    trigrams_sort(trigrams, trigrams_count);
+    Model model = train(words, words_count);
 
     if (args.train_only_then_exit)
         goto leave_with_cleanup;
 
     Interface interface = {
-        .bigrams = bigrams,
-        .bigrams_count = bigrams_count,
-        .trigrams = trigrams,
-        .trigrams_count = trigrams_count,
+        .bigrams = model.bigrams,
+        .bigrams_count = model.bigrams_count,
+        .trigrams = model.trigrams,
+        .trigrams_count = model.trigrams_count,
         .input_pipe = stdin,
         .output_pipe = stdout,
     };
@@ -97,11 +87,51 @@ int main(int argc, char *argv[]) {
     interface_run(&interface);
 
 leave_with_cleanup:
-    free(bigrams);
-    free(trigrams);
+    free(model.bigrams);
+    free(model.trigrams);
     for (int i = 0; i < words_count; ++i)
         free(words[i]);
     free(words);
+}
+
+static Model train(char *words[], int words_count) {
+
+    printf("Training...\n");
+    clock_t training_time_begin = clock();
+
+    // The theoretical limit is `words_cap - 1` bigrams.
+    //`words_cap` is beyond good enough.
+    int bigrams_cap = words_count;
+    Bigram *bigrams = malloc(sizeof(Bigram) * bigrams_cap);
+    clock_t bigram_time_begin = clock();
+    int bigrams_count = count_bigrams(bigrams, bigrams_cap, words, words_count);
+    clock_t bigram_time_end = clock();
+    printf(
+        "Counted %d unique bigrams in %.2f s\n",
+        bigrams_count,
+        (double)(bigram_time_end - bigram_time_begin) / CLOCKS_PER_SEC);
+
+    bigrams_sort(bigrams, bigrams_count);
+
+    int trigrams_cap = words_count;
+    Trigram *trigrams = malloc(sizeof(Trigram) * trigrams_cap);
+    clock_t trigram_time_begin = clock();
+    int trigrams_count = count_trigrams(trigrams, trigrams_cap, words, words_count);
+    clock_t trigram_time_end = clock();
+    printf(
+        "Counted %d unique trigrams in %.2f s\n",
+        trigrams_count,
+        (double)(trigram_time_end - trigram_time_begin) / CLOCKS_PER_SEC);
+
+    trigrams_sort(trigrams, trigrams_count);
+
+    clock_t training_time_end = clock();
+
+    printf(
+        "Training finished in %.2f s\n",
+        (double)(training_time_end - training_time_begin) / CLOCKS_PER_SEC);
+
+    return (Model) { bigrams, bigrams_count, trigrams, trigrams_count };
 }
 
 static char *help_msg
@@ -154,7 +184,7 @@ static Args parse_args(int argc, char *argv[]) {
 #include <sys/types.h>
 #include <unistd.h>
 
-void test_integration(char *exec_name) {
+static void test_integration(char *exec_name) {
 
     const char *data_text
         = "To protect your rights, we need to make restrictions that forbid"
