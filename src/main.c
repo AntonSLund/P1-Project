@@ -15,6 +15,8 @@ typedef struct {
     bool run_tests_and_exit;
     /// Optional, `true` if `--train-only` is present
     bool train_only_then_exit;
+    /// Optional, `true` if `--evaluate` is present
+    bool evaluate;
 } Args;
 
 static Args parse_args(int argc, char *argv[]);
@@ -27,6 +29,7 @@ typedef struct {
     int trigrams_count;
 } Model;
 
+static void evaluate(char *words[], int words_count);
 static Model train(char *words[], int words_count);
 
 int main(int argc, char *argv[]) {
@@ -70,10 +73,15 @@ int main(int argc, char *argv[]) {
 
     fclose(file);
 
+    if (args.evaluate) {
+        evaluate(words, words_count);
+        goto exit_free_words;
+    }
+
     Model model = train(words, words_count);
 
     if (args.train_only_then_exit)
-        goto leave_with_cleanup;
+        goto exit_free_model;
 
     Interface interface = {
         .bigrams = model.bigrams,
@@ -86,12 +94,147 @@ int main(int argc, char *argv[]) {
 
     interface_run(&interface);
 
-leave_with_cleanup:
+exit_free_model:
     free(model.bigrams);
     free(model.trigrams);
+exit_free_words:
     for (int i = 0; i < words_count; ++i)
         free(words[i]);
     free(words);
+}
+
+// Expects `model` to be uninitialized.
+static void evaluate(char *words[], int words_count) {
+    int batch_count = 8;
+    double train_split = 0.98;
+    int batch_words_count = words_count / batch_count;
+
+    int total_samples = 0;
+    int total_correct = 0;
+    double batch_acc_sum = 0.0;
+    double batch_min = 1.0;
+    double batch_max = 0.0;
+
+    clock_t total_train_time = 0;
+    clock_t total_eval_time = 0;
+
+    clock_t time_begin = clock();
+
+    printf("Evaluating...\n");
+    for (int batch_idx = 0; batch_idx < batch_count; ++batch_idx) {
+        printf("Training batch %d/%d...\n", batch_idx + 1, batch_count);
+
+        int train_words_idx = batch_words_count * batch_idx;
+        int train_words_count = (int)(batch_words_count * train_split);
+        int eval_words_idx = train_words_idx + train_words_count;
+        int eval_words_count = batch_words_count - train_words_count;
+
+        clock_t train_time_begin = clock();
+        Model model = train(&words[train_words_idx], train_words_count);
+        clock_t train_time_end = clock();
+        total_train_time += train_time_end - train_time_begin;
+
+        const char *word0 = "<s>";
+        const char *word1 = "<s>";
+
+        printf("Evaluating batch %d/%d...\n", batch_idx + 1, batch_count);
+
+        int batch_samples = 0;
+        int batch_correct = 0;
+
+        clock_t batch_time_begin = clock();
+        clock_t time_last_log = 0;
+
+        for (int i = 0; i < eval_words_count; ++i) {
+
+            const char *predicted_word = trigrams_predict(
+                model.trigrams,
+                model.trigrams_count,
+                model.bigrams,
+                model.bigrams_count,
+                word0,
+                word1);
+
+            const char *eval_word = words[eval_words_idx + i];
+
+            bool equal = strcmp(eval_word, predicted_word) == 0;
+            if (equal) {
+                batch_correct += 1;
+            }
+            batch_samples += 1;
+
+            word0 = word1;
+            word1 = eval_word;
+
+            clock_t now = clock();
+            if (now - time_last_log > CLOCKS_PER_SEC * 5) {
+                time_last_log = now;
+                printf(
+                    "Progress %d / %d = %.1f%%\n",
+                    i,
+                    eval_words_count,
+                    (double)i / eval_words_count * 100);
+            }
+        }
+        clock_t batch_time_end = clock();
+        total_eval_time += batch_time_end - batch_time_begin;
+        int batch_time_seconds = (batch_time_end - batch_time_begin) / CLOCKS_PER_SEC;
+
+        double accuracy = (double)batch_correct / batch_samples;
+
+        printf(
+            "Batch %d/%d done %dm %ds. %d correct / %d samples = %.3f accuracy\n",
+            batch_idx + 1,
+            batch_count,
+            batch_time_seconds / 60,
+            batch_time_seconds % 60,
+            batch_correct,
+            batch_samples,
+            accuracy);
+
+        total_samples += batch_samples;
+        total_correct += batch_correct;
+        batch_acc_sum += accuracy;
+        if (accuracy < batch_min)
+            batch_min = accuracy;
+        if (accuracy > batch_max)
+            batch_max = accuracy;
+
+        free(model.bigrams);
+        free(model.trigrams);
+    }
+
+    clock_t time_end = clock();
+    int time_seconds = (time_end - time_begin) / CLOCKS_PER_SEC;
+    int train_time_seconds = total_train_time / CLOCKS_PER_SEC;
+    int eval_time_seconds = total_eval_time / CLOCKS_PER_SEC;
+
+    double batch_avg = batch_acc_sum / batch_count;
+
+    printf("\nEvaluation done in %dm %ds\n", time_seconds / 60, time_seconds % 60);
+    printf(
+        "Batch count = %d, batch size = %d, training/evaluation split = %.2f\n",
+        batch_count,
+        batch_words_count,
+        train_split);
+    printf(
+        "%d total correct / %d total samples = %.3f accuracy\n",
+        total_correct,
+        total_samples,
+        (double)total_correct / total_samples);
+    printf(
+        "Batch average = %.3f, batch min = %.3f, batch max = %.3f\n",
+        batch_avg,
+        batch_min,
+        batch_max);
+    printf(
+        "Time training = %dm %ds (%2.f%%), time evaluating = %dm %ds (%2.f%%)\n",
+        train_time_seconds / 60,
+        train_time_seconds % 60,
+        (double)train_time_seconds / time_seconds * 100,
+        eval_time_seconds / 60,
+        eval_time_seconds % 60,
+        (double)eval_time_seconds / time_seconds * 100);
 }
 
 static Model train(char *words[], int words_count) {
@@ -139,7 +282,8 @@ static char *help_msg
       "Options:\n"
       "    --help          Print help message and exit\n"
       "    --test          Execute unit tests and exit\n"
-      "    --train-only    Read words, count bigrams, then exit\n";
+      "    --train-only    Read words, count bigrams, then exit\n"
+      "    --evaluate      Train on split data set, evaluate on the rest\n";
 
 static Args parse_args(int argc, char *argv[]) {
     Args args = { 0 };
@@ -154,6 +298,8 @@ static Args parse_args(int argc, char *argv[]) {
             return args;
         } else if (strcmp(argv[i], "--train-only") == 0) {
             args.train_only_then_exit = true;
+        } else if (strcmp(argv[i], "--evaluate") == 0) {
+            args.evaluate = true;
         } else {
             if (args.train_data_filename) {
                 printf("Error: Argument for training data already specified\n");
