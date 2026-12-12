@@ -56,7 +56,8 @@ const char *trigrams_predict(
 
     int begin_index = 0;
     for (; begin_index < trigrams_count; begin_index++) {
-        if (strcmp(word0, trigrams[begin_index].word0) == 0 && strcmp(word1, trigrams[begin_index].word1) == 0) {
+        if (strcmp(word0, trigrams[begin_index].word0) == 0
+            && strcmp(word1, trigrams[begin_index].word1) == 0) {
             break;
         }
     }
@@ -92,12 +93,23 @@ const char *trigrams_predict(
     return trigrams[index].word2;
 }
 
-
 static const char *pick_from_unknown(Bigram bigrams[], int bigrams_count) {
-    // TODO: Memorize the value. It never changes.
-    int total_occurences = 0;
-    for (int i = 1; i < bigrams_count; ++i)
-        total_occurences += bigrams[i].occurrences;
+    // Only calculate once. The calculated value is 'memoized' on `bigrams_count`. This means
+    // `total_occurences` will be updated only when `pick_from_unknown()` is called with a different
+    // `bigrams_count`.
+    //_
+    // WARN: This breaks if `pick_from_unknown()` is called with a different `bigrams`
+    // array, unless array has different size.
+    static int total_occurences = 0;
+    static int memoized_bigrams_count = 0;
+    if (total_occurences == 0 || memoized_bigrams_count != bigrams_count) {
+        memoized_bigrams_count = bigrams_count;
+
+        total_occurences = 0;
+        for (int i = 1; i < bigrams_count; ++i) {
+            total_occurences += bigrams[i].occurrences;
+        }
+    }
 
     assert(total_occurences < RAND_MAX);
     int omega = rand() % total_occurences;
@@ -138,7 +150,8 @@ void test_inference(void) {
         word = bigrams_predict(bigrams, bigrams_count, "whenceforth");
         assert(word); // Should pick from unknown
 
-        word = trigrams_predict(trigrams, trigrams_count, bigrams, bigrams_count, "whenceforth", "thus");
+        word = trigrams_predict(
+            trigrams, trigrams_count, bigrams, bigrams_count, "whenceforth", "thus");
         assert(word); // Should pick from unknown
     }
     {
@@ -151,16 +164,18 @@ void test_inference(void) {
             { "to", "protect", "your", 1 },
             { "protect", "your", "rights", 1 },
             { "your", "rights", "we", 1 },
-            { "rights", "we", "need", 1},
+            { "rights", "we", "need", 1 },
         };
 
         int bigrams_count = sizeof(bigrams) / sizeof(bigrams[0]);
         int trigrams_count = sizeof(trigrams) / sizeof(trigrams[0]);
 
-        const char *word = trigrams_predict(trigrams, trigrams_count, bigrams, bigrams_count, "protect", "your");
+        const char *word = trigrams_predict(
+            trigrams, trigrams_count, bigrams, bigrams_count, "protect", "your");
         assert(strcmp(word, "rights") == 0);
 
-        word = trigrams_predict(trigrams, trigrams_count, bigrams, bigrams_count, "whenceforth", "thus");
+        word = trigrams_predict(
+            trigrams, trigrams_count, bigrams, bigrams_count, "whenceforth", "thus");
         assert(word); // Should pick from unknown
     }
 }
