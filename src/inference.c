@@ -95,24 +95,24 @@ const char *trigrams_predict(
 
 static const char *pick_from_unknown(Bigram bigrams[], int bigrams_count) {
     // Only calculate once. The calculated value is 'memoized' on `bigrams_count`. This means
-    // `total_occurences` will be updated only when `pick_from_unknown()` is called with a different
+    // `total_occurrences` will be updated only when `pick_from_unknown()` is called with a different
     // `bigrams_count`.
     //_
     // WARN: This breaks if `pick_from_unknown()` is called with a different `bigrams`
     // array, unless array has different size.
-    static int total_occurences = 0;
+    static int total_occurrences = 0;
     static int memoized_bigrams_count = 0;
-    if (total_occurences == 0 || memoized_bigrams_count != bigrams_count) {
+    if (total_occurrences == 0 || memoized_bigrams_count != bigrams_count) {
         memoized_bigrams_count = bigrams_count;
 
-        total_occurences = 0;
+        total_occurrences = 0;
         for (int i = 1; i < bigrams_count; ++i) {
-            total_occurences += bigrams[i].occurrences;
+            total_occurrences += bigrams[i].occurrences;
         }
     }
 
-    assert(total_occurences < RAND_MAX);
-    int omega = rand() % total_occurences;
+    assert(total_occurrences < RAND_MAX);
+    int omega = rand() % total_occurrences;
 
     int index = 0;
     for (; index < bigrams_count; ++index) {
